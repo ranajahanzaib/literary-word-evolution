@@ -87,11 +87,14 @@ export default function SemanticDriftTimeline({
     if (!selectedFrom || !selectedTo || !evidenceWord) return;
     const controller = new AbortController();
     const load = async (period: string) => {
-      const query = new URLSearchParams({
-        q: evidenceWord,
-        period,
-        limit: "1",
-      });
+      const query = new URLSearchParams({ q: evidenceWord, limit: "1" });
+      const yearRange = /^(\d{4})-(\d{4})$/.exec(period);
+      if (yearRange) {
+        query.set("year_from", yearRange[1]);
+        query.set("year_to", yearRange[2]);
+      } else {
+        query.set("period", period);
+      }
       const response = await fetch(`/api/concordance?${query}`, {
         signal: controller.signal,
       });

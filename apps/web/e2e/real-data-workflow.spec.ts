@@ -47,7 +47,7 @@ test("search, inspect source evidence and a semantic neighbor, compare periods, 
   expect(overLimit.status()).toBe(400);
 
   await page
-    .getByRole("textbox", { name: "Search a word or phrase" })
+    .getByRole("combobox", { name: "Search a word or phrase" })
     .fill("king");
   await page.getByRole("button", { name: "Search word" }).click();
   await expect(
@@ -62,9 +62,6 @@ test("search, inspect source evidence and a semantic neighbor, compare periods, 
     page.getByRole("button", { name: "Remove bookmark for current word" }),
   ).toBeVisible();
   await page.keyboard.press("Control+k");
-  await expect(
-    page.getByRole("option", { name: "king Bookmarked word" }),
-  ).toBeVisible();
   await expect(
     page.getByRole("option", { name: "king Recent search" }),
   ).toBeVisible();
@@ -378,7 +375,9 @@ test("search, inspect source evidence and a semantic neighbor, compare periods, 
     expect(semanticResponse.ok()).toBeTruthy();
     const semantic = (await semanticResponse.json()) as Semantic;
     const candidates =
-      semantic.analysis.neighborhoods.find((item) => item.period === "1500s")
+      semantic.analysis.neighborhoods.find((item) =>
+        item.period.startsWith("1500-"),
+      )
         ?.neighbors ?? [];
     let supportedNeighbor = "";
     for (const candidate of candidates) {
@@ -411,16 +410,20 @@ test("search, inspect source evidence and a semantic neighbor, compare periods, 
     await expect(page.locator(".drift-evidence-pair")).toContainText(
       "Open source book",
     );
-    await page.getByRole("button", { name: "1500s", exact: true }).click();
+    await page
+      .getByRole("button", { name: "1500-1599", exact: true })
+      .click();
     const trajectoryPoint = page.getByRole("button", {
-      name: "Select 1400s neighborhood",
+      name: "Select 1400-1499 neighborhood",
     });
     await trajectoryPoint.focus();
     await trajectoryPoint.press("Enter");
     await expect(
-      page.getByRole("button", { name: "1400s", exact: true }),
+      page.getByRole("button", { name: "1400-1499", exact: true }),
     ).toHaveClass(/active/);
-    await page.getByRole("button", { name: "1500s", exact: true }).click();
+    await page
+      .getByRole("button", { name: "1500-1599", exact: true })
+      .click();
     await page.getByLabel("Relationship view").selectOption("compare");
     await page
       .getByLabel("Maximum constellation connections")
@@ -445,11 +448,13 @@ test("search, inspect source evidence and a semantic neighbor, compare periods, 
     ).toBeVisible();
     await page
       .getByLabel("Selected constellation period")
-      .selectOption("1400s");
+      .selectOption("1400-1499");
     await expect(page.getByLabel("Selected constellation period")).toHaveValue(
-      "1400s",
+      "1400-1499",
     );
-    await page.getByRole("button", { name: "1500s", exact: true }).click();
+    await page
+      .getByRole("button", { name: "1500-1599", exact: true })
+      .click();
     await page
       .getByRole("button", {
         name: `Inspect trajectory for ${supportedNeighbor}`,

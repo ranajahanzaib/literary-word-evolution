@@ -6,7 +6,7 @@
     "dev": "LEXICON_DATA_DIR=$PWD/data pnpm --filter web dev",
     "build": "LEXICON_DATA_DIR=$PWD/data pnpm --filter web build",
     "lint": "pnpm --filter web lint",
-    "e2e": "playwright test",
+    "e2e": "LEXICON_DATA_DIR=$PWD/data playwright test",
     "data:starter": "python3 scripts/build_starter.py"
   },
   "devDependencies": {

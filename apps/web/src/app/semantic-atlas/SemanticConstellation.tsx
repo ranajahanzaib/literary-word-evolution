@@ -140,11 +140,14 @@ export default function SemanticConstellation({
     if (!selectedWord) return;
     const controller = new AbortController();
     const key = `${currentPeriod}:${selectedWord}`;
-    const params = new URLSearchParams({
-      q: selectedWord,
-      period: currentPeriod,
-      limit: "1",
-    });
+    const params = new URLSearchParams({ q: selectedWord, limit: "1" });
+    const yearRange = /^(\d{4})-(\d{4})$/.exec(currentPeriod);
+    if (yearRange) {
+      params.set("year_from", yearRange[1]);
+      params.set("year_to", yearRange[2]);
+    } else {
+      params.set("period", currentPeriod);
+    }
     fetch(`/api/concordance?${params}`, { signal: controller.signal })
       .then(async (response) => {
         const result = (await response.json()) as { results?: Evidence[] };
