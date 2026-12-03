@@ -1,0 +1,13 @@
+[project]
+name = "lexicon-atlas"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+    "gensim>=4.4.0",
+    "numpy>=2.5.5",
+    "polars>=2.2.0",
+    "scipy>=1.18.1",
+]
+
+[tool.uv.sources]
+gensim = { git = "https://github.com/ska2704/gensim.git", rev = "ecf22c266f3b8930610114c149d8991ed14e2a16" }

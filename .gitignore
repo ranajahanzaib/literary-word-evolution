@@ -40,14 +40,23 @@ test-timings.json
 
 # Cache
 *.tsbuildinfo
+target/
 
 # Misc
 .DS_Store
 .env
-.env.local
-.env.development.local
-.env.test.local
-.env.production.local
+.env.*
+!.env.example
+.aws/
+*.pem
+*.p12
+*.pfx
+*.key
+id_rsa
+id_ed25519
+
+# Next.js writes this local agent guide during development.
+/apps/web/AGENTS.md
 
 # Logs
 *.log
@@ -72,5 +81,20 @@ yarn-error.log*
 
 # Python
 venv
+.venv
+.cache/
+__pycache__/
+*.py[cod]
+
+# Downloaded corpus data and generated research artifacts
+data/raw/
+data/intermediate/
+data/processed/
+data/indexes/
+data/models/
+data/manifests/
+data/exports/
+test-results/
+playwright-report/
 
 PLAN.md
