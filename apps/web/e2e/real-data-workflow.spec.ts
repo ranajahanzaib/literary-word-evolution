@@ -27,15 +27,15 @@ test("search, inspect source evidence and a semantic neighbor, compare periods, 
   await expect(palette).toBeVisible();
   await page
     .getByRole("textbox", { name: "Search or navigate" })
-    .fill("natural philosophy");
+    .fill("in the");
   await page
     .getByRole("textbox", { name: "Search or navigate" })
     .press("Enter");
   await expect(page).toHaveURL(
-    /\/concordance\?q=natural%20philosophy&mode=phrase/,
+    /\/concordance\?q=in%20the&mode=phrase/,
   );
   await expect(page.locator(".archive-result").first()).toContainText(
-    "natural philosophy",
+    "in the",
   );
   await page.goto("/?word=nature");
   await expect(
