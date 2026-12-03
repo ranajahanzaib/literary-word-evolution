@@ -1,0 +1,7 @@
+# Held-out document sensitivity
+
+Run `make semantic-held-out-documents-sample` after building the starter and baseline skip-gram semantic atlas. The analysis performs 27 leave-one-book-out folds, one per sampled book in the completed starter run. In each fold it removes that book from its century bin, retrains only that period embedding under the saved training seed and configuration, and reuses unchanged-period models. It then refits shared alignment and target-excluded alignments, compares cosine displacement with the full-sample baseline, and records top-12 neighborhood turnover.
+
+The artifact retains each held-out book ID, period, official PG-19 split, remaining token support, anchor count, alignment RMSE, target support, and raw fold-level measurements. Summary statistics require at least 80% of folds (22 of 27). The `/research` register exposes transition summaries and fold/target details. The output is local under `data/processed/semantic-held-out-documents.json` and is fingerprinted to the selected PG-19 dataset and processing configuration.
+
+This is an omission-sensitivity analysis. It records how much one sampled book can influence estimates; it is not a predictive held-out test, because held-out text is not used for a separate accuracy metric and the full starter includes documents from both official train and validation splits. It does not support author-level generalization or demonstrate historical meaning change.

@@ -1,7 +1,11 @@
 # Changelog
 
-All notable changes to this project will be documented in this file.
+## Unreleased
 
-The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+### Added
 
-## [Unreleased]
+- A reproducible PG-19 starter ingestion and lexical statistics pipeline.
+- Historical word, frequency, collocation, concordance, book, corpus, and research views backed by local source data.
+- Period-specific Word2Vec and FastText artifacts, alignment diagnostics, and exploratory semantic-change sensitivity analyses.
+- A separate SemEval-2020 Task 1 English evaluation workflow that keeps benchmark data and findings separate from PG-19.
+- A read-only Go API, OpenAPI contract, and Python, Go, and Rust test suites.

@@ -1,46 +1,35 @@
-## Contributing
+# Contributing
 
-We welcome contributions of all kinds to improve this project! Here's how you can get involved:
+Contributions to Lexicon Atlas are welcome. Before starting substantial work, open an issue to discuss the proposed change and its research or product implications.
 
-1. **Fork the Repository**: Start by forking the repository to your GitHub account.
+## Development setup
 
-2. **Clone Your Fork**: Clone the forked repository to your local machine:
+Install Node.js 22, pnpm 10, Python 3.12, uv, stable Rust, Go 1.27, and Make. From the repository root:
 
-   ```bash
-   git clone <repo_url>
-   cd repo_dir
-   ```
+```sh
+make setup
+make data-sample
+make dev
+```
 
-3. **Create a Branch**: Create a new branch for your feature or bug fix:
+The starter build downloads a deterministic sample of PG-19 books. Generated corpus data, models, and analysis artifacts are excluded from version control.
 
-   ```bash
-   git checkout -b feature-name
-   ```
+## Checks
 
-4. **Make Changes**: Make your changes to the codebase. Be sure to follow existing code style and conventions.
+Run the checks relevant to a change before opening a pull request:
 
-5. **Commit Changes**: Commit your changes with a clear and descriptive message:
+```sh
+pnpm lint
+pnpm build
+make test-data
+make test-api
+make rust-test
+```
 
-   ```bash
-   git commit -m "Add detailed description of the changes"
-   ```
+Changes to analytical methods should include tests for the calculations and updates to the relevant methodology and limitations documentation. Keep results traceable to source data, and do not present exploratory sample measurements as population-level findings.
 
-6. **Push Changes**: Push your changes to your fork:
+## Pull requests
 
-   ```bash
-   git push origin feature-name
-   ```
+Describe the user-facing or research change, the evidence supporting it, and the commands used to validate it. Include screenshots for visual changes. Update the README or method documentation when setup, data handling, API behavior, or interpretation changes.
 
-7. **Submit a Pull Request**: Open a pull request from your branch to the main repository's branch. Include a detailed description of your changes and the problem they solve.
-
-8. **Review and Feedback**: Participate in the review process. Make any requested changes, and your contribution will be merged!
-
-### Guidelines
-
-- Ensure your code follows the existing style and conventions.
-- Include tests for any new functionality or bug fixes.
-- Write clear, concise commit messages and pull request descriptions.
-
-### Issues
-
-Feel free to report bugs or suggest enhancements by creating an issue. Be sure to include detailed information about the problem and, if possible, steps to reproduce it.
+Do not include downloaded corpus texts, model checkpoints, generated databases, credentials, or API keys in a pull request. Follow the [Security Policy](.github/SECURITY.md) for vulnerability reports and the [Code of Conduct](CODE_OF_CONDUCT.md) for community expectations.

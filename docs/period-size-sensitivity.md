@@ -1,0 +1,7 @@
+# Period-size sensitivity
+
+Run `make semantic-period-size-sample` after building the PG-19 starter and baseline skip-gram atlas. The analysis builds nested deterministic 25%, 50%, and 75% sentence samples within each sampled book, for three repetitions at each level. This reduces training volume within every period while retaining the same book mix when a book contributes at least one sampled sentence. The embedding seed and model settings stay fixed. Full-sample baseline displacement is computed separately from the existing trained models.
+
+Each run retrains all period embeddings, refits shared and target-excluded alignments, and reports book, sentence, token, anchor, alignment-RMSE, and target support. Candidate summaries require 80% of repetitions (3/3 by default). The `/research` register labels runs with insufficient anchors and displays their support rather than inventing a displacement estimate. The artifact is local at `data/processed/semantic-period-size-sensitivity.json` and includes the PG-19 metadata fingerprint.
+
+This experiment changes sentence training volume and introduces deterministic sentence selection; it cannot perfectly isolate corpus size from sentence composition. With only three repetitions, spreads are descriptive, not calibrated confidence intervals. Any volume level below the shared-anchor requirement is not estimable with the current embedding dimensionality.

@@ -1,0 +1,27 @@
+# Evaluation status
+
+The repository includes a deterministic synthetic alignment test that recovers a known orthogonal rotation. It validates the numerical orientation of the Procrustes implementation, not historical model quality.
+
+The starter pipeline reports vocabulary size, token and book coverage, training time, anchor count, and alignment RMSE. The embedding semantic artifact records per-period word counts, document prevalence, nearest-neighbor similarities, adjacent-period cosine displacement, neighbor turnover, and the target-excluded mean alignment residual. `make distributional-sample` builds an independent, non-embedding baseline from sentence-bounded token windows: per-period positive PMI context profiles and adjacent-period Jensen–Shannon divergence for words meeting the configured frequency threshold. The Semantic Atlas displays this baseline alongside embedding displacement so researchers can compare two different representations of observed usage.
+
+`make semantic-stability-sample` reuses the saved seed and trains two additional seeds with the saved configuration. For the 100 most frequent eligible words, the artifact and Semantic Atlas report per-transition means, sample standard deviations, and raw values across seeds. This measures sensitivity to model initialization and training randomness under a fixed corpus; it is not corpus-sampling uncertainty or a confidence interval. Frequency-matched controls, anchor perturbation sensitivity, book resampling, leave-one-book-out sensitivity, and period-size sensitivity are implemented. Semantic-model bootstrap and author-level uncertainty, held-out predictive partitions, and a validated semantic-change ground truth for PG-19 remain unavailable. The separate SemEval test evaluates a baseline on another corpus; it does not validate PG-19 results. Jensen–Shannon divergence is descriptive and has no uncertainty interval. Lexical frequency has book-balanced estimates and whole-book bootstrap intervals for periods with at least five sampled books; the two-book 1400s period has no interval. The starter sample's semantic model outputs must therefore remain exploratory.
+
+The `/research` page summarizes local training and analysis artifacts from their manifests, including per-model period coverage, alignment residuals, seed coverage, and dataset fingerprint matches. Artifact presence indicates that a local computation wrote an output; it is not an evaluation result or proof of research validity. Running and failed jobs are not tracked by the current pipeline.
+
+`make semantic-split-half-sample` holds the training seed and book mix fixed while assigning each source book's sentences to two balanced halves by a SHA-256-ranked index. Five deterministic partitions are used by default. Separate Word2Vec skip-gram models are trained and aligned for each half; the report includes per-half drift, paired absolute drift differences, cross-half Spearman rank correlation by transition, and same-period top-neighbor Jaccard overlap. The current 27-book run covers 100 words over five transitions. Its mean same-period neighbor Jaccard is 0.144. These are descriptive diagnostics from this sample, not confidence intervals or semantic-change evidence. Since the same books appear in both halves, the test does not measure held-out-book or held-out-author generalization.
+
+## SemEval-2020 Task 1 English
+
+The official University of Stuttgart package contains the English test corpora and separate gold files for 37 lemma-plus-POS targets. Its CCOHA-derived samples cover 1810–1860 and 1960–2010. They are lemmatized, punctuation-free, sentence-shuffled, and use target tokens with broad POS tags; they must not be treated as PG-19 periods or evidence. The package is freely available for education, research, and other non-commercial purposes. Lexicon Atlas keeps it under ignored `data/raw/` and does not redistribute it.
+
+Run `make semeval-2020-data` to download, SHA-256 verify, and extract the official package into ignored `data/raw/`; the script writes `data/manifests/semeval-2020-english-download.json`. Then run `make semeval-2020-sample`. The command computes a standalone unsupervised baseline from target-centered context counts with an adjustable symmetric window, then reports Spearman rank correlation against the official graded annotations for Subtask 2. It records per-target scores and occurrence support in the ignored `data/processed/semeval-2020-evaluation.json` artifact and in the local research-run journal. It does not fit a binary threshold against test labels or report Subtask 1 classification metrics. Gold annotations are used only for the final evaluation metric, not for model selection.
+
+The current evaluator is a simple transparent baseline, not a reproduction of any submitted system or the official full multilingual leaderboard. The first run on the 37 annotated targets returned Spearman ρ = 0.2517 (Subtask 2); this is a small test set and a single baseline measurement, so the result is an external diagnostic only and is not merged into product findings. Cite Schlechtweg et al. (2020) and the [official test data page](https://www.ims.uni-stuttgart.de/en/research/resources/corpora/sem-eval-ulscd/). The archive SHA-256 used for the local run is recorded with the produced artifact so the exact package can be checked.
+
+Run the available checks with:
+
+```sh
+make test-data
+pnpm lint
+pnpm build
+```
