@@ -1,0 +1,1732 @@
+openapi: 3.1.0
+info:
+  title: Lexicon Atlas Starter API
+  version: 0.1.0
+  description: |
+    Read-only API over a locally built PG-19 real-data starter profile.
+    Responses may return 429 when the configured per-client request limit is exceeded.
+    Handler deadlines return 503; request targets longer than 2048 bytes return 414.
+servers:
+  - url: http://127.0.0.1:8080
+paths:
+  /healthz:
+    get:
+      summary: Check API process health
+      responses:
+        "200":
+          description: Process is ready.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Health" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "403": { $ref: "#/components/responses/OriginNotAllowed" }
+        "414": { $ref: "#/components/responses/RequestURITooLong" }
+        "503": { $ref: "#/components/responses/ArtifactUnavailable" }
+  /api/v1/corpus:
+    get:
+      summary: Read dataset provenance and observed periods
+      responses:
+        "200":
+          description: Starter dataset metadata and token denominators.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [dataset, periods]
+                properties:
+                  dataset: { $ref: "#/components/schemas/Dataset" }
+                  periods:
+                    type: array
+                    items: { $ref: "#/components/schemas/Period" }
+        "304": { $ref: "#/components/responses/NotModified" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "403": { $ref: "#/components/responses/OriginNotAllowed" }
+        "414": { $ref: "#/components/responses/RequestURITooLong" }
+        "503": { $ref: "#/components/responses/ArtifactUnavailable" }
+  /api/v1/corpus/periods:
+    get:
+      summary: Read observed publication-period coverage
+      responses:
+        "200":
+          description: Sampled corpus periods at the configured frequency granularity, with eligible-token denominators and book counts.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [dataset, granularity, periods]
+                properties:
+                  dataset:
+                    type: object
+                    properties:
+                      name: { type: string }
+                      profile: { type: string }
+                      dataset_fingerprint: { type: string }
+                  granularity:
+                    {
+                      type: string,
+                      enum:
+                        [
+                          publication year,
+                          publication decade,
+                          25-year publication period,
+                          50-year publication period,
+                          publication century,
+                        ],
+                    }
+                  periods:
+                    type: array
+                    items: { $ref: "#/components/schemas/Period" }
+        "304": { $ref: "#/components/responses/NotModified" }
+        "403": { $ref: "#/components/responses/OriginNotAllowed" }
+        "414": { $ref: "#/components/responses/RequestURITooLong" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "503": { $ref: "#/components/responses/ArtifactUnavailable" }
+  /api/v1/corpus/coverage:
+    get:
+      summary: Read sample-year coverage and fingerprint-matched local inventory
+      responses:
+        "200":
+          description: Year-level selected-sample coverage and local file availability, with full-corpus exclusions explicitly uncomputed.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  [
+                    dataset,
+                    coverage_scope,
+                    sample,
+                    source_inventory,
+                    full_corpus_exclusions,
+                  ]
+                properties:
+                  dataset:
+                    type: object
+                    properties:
+                      name: { type: string }
+                      profile: { type: string }
+                      metadata_sha256: { type: string }
+                      dataset_fingerprint: { type: string }
+                      frequency_period_width_years:
+                        { type: integer, enum: [1, 10, 25, 50, 100] }
+                      observed_date_range:
+                        { $ref: "#/components/schemas/YearRange" }
+                  coverage_scope:
+                    { type: string, const: selected-starter-sample }
+                  sample:
+                    type: object
+                    properties:
+                      selected_books: { type: integer }
+                      eligible_books: { type: integer }
+                      token_count: { type: integer }
+                      year_distribution:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            year: { type: integer }
+                            books: { type: integer }
+                            tokens: { type: integer }
+                      periods:
+                        {
+                          type: array,
+                          items: { $ref: "#/components/schemas/Period" },
+                        }
+                  source_inventory:
+                    {
+                      type: object,
+                      description: Local source-file counts are reported only when the ingestion manifest metadata hash matches the active dataset.,
+                    }
+                  full_corpus_exclusions:
+                    {
+                      type: string,
+                      const: "not-computed; metadata records without local text are not source-corpus exclusions",
+                    }
+        "304": { $ref: "#/components/responses/NotModified" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "403": { $ref: "#/components/responses/OriginNotAllowed" }
+        "414": { $ref: "#/components/responses/RequestURITooLong" }
+        "503": { $ref: "#/components/responses/ArtifactUnavailable" }
+  /api/v1/models:
+    get:
+      summary: Read model training and alignment manifests
+      responses:
+        "200":
+          description: Training coverage, configuration, and alignment diagnostics with active-dataset fingerprint status.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [dataset, training, models]
+                properties:
+                  dataset:
+                    type: object
+                    required: [name, profile, dataset_fingerprint]
+                    properties:
+                      name: { type: string }
+                      profile: { type: string }
+                      dataset_fingerprint: { type: string }
+                  training:
+                    type: object
+                    required:
+                      [status, generated_at, dataset_fingerprint, configuration]
+                    properties:
+                      status:
+                        {
+                          type: string,
+                          enum: [complete, stale, version-unverified],
+                        }
+                      generated_at: { type: string }
+                      dataset_fingerprint: { type: string }
+                      configuration: { type: object }
+                      numerical_backend_check: { type: object }
+                      reproducibility: { type: string }
+                  models:
+                    type: array
+                    items:
+                      type: object
+                      required:
+                        [model, status, periods, training_seconds, alignment]
+                      properties:
+                        model:
+                          {
+                            type: string,
+                            enum:
+                              [
+                                word2vec-skipgram,
+                                word2vec-cbow,
+                                fasttext-skipgram,
+                              ],
+                          }
+                        status:
+                          {
+                            type: string,
+                            enum:
+                              [complete, stale, version-unverified, not-built],
+                          }
+                        periods:
+                          type: array
+                          items:
+                            type: object
+                            properties:
+                              period: { type: string }
+                              books: { type: integer }
+                              tokens: { type: integer }
+                              vocabulary_size: { type: integer }
+                              training_seconds: { type: number }
+                        training_seconds: { type: number }
+                        alignment:
+                          type: object
+                          description: Alignment status, reference period, anchor coverage, diagnostics, and interpretation when built.
+        "304": { $ref: "#/components/responses/NotModified" }
+        "403": { $ref: "#/components/responses/OriginNotAllowed" }
+        "414": { $ref: "#/components/responses/RequestURITooLong" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "503": { $ref: "#/components/responses/ArtifactUnavailable" }
+  /api/v1/experiments:
+    get:
+      summary: Browse local research run history
+      parameters:
+        - {
+            name: limit,
+            in: query,
+            required: false,
+            schema: { type: integer, minimum: 1, maximum: 50, default: 20 },
+          }
+        - {
+            name: offset,
+            in: query,
+            required: false,
+            schema: { type: integer, minimum: 0, maximum: 10000, default: 0 },
+          }
+      responses:
+        "200":
+          description: Latest recorded state of each local run, ordered by start time. Commands and process details are omitted.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [dataset, runs, total, limit, offset]
+                properties:
+                  dataset:
+                    type: object
+                    properties:
+                      name: { type: string }
+                      profile: { type: string }
+                      dataset_fingerprint: { type: string }
+                  runs:
+                    type: array
+                    items:
+                      type: object
+                      required:
+                        [run_id, experiment_id, status, event, started_at]
+                      properties:
+                        run_id: { type: string }
+                        experiment_id: { type: string }
+                        status:
+                          {
+                            type: string,
+                            enum: [running, completed, failed, interrupted],
+                          }
+                        event: { type: string, enum: [started, finished] }
+                        started_at: { type: string }
+                        ended_at: { type: string }
+                        exit_code: { type: integer }
+                  total: { type: integer }
+                  limit: { type: integer }
+                  offset: { type: integer }
+        "304": { $ref: "#/components/responses/NotModified" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/OriginNotAllowed" }
+        "414": { $ref: "#/components/responses/RequestURITooLong" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "503": { $ref: "#/components/responses/ArtifactUnavailable" }
+  /api/v1/experiments/{id}:
+    get:
+      summary: Read one local research run
+      parameters:
+        - {
+            name: id,
+            in: path,
+            required: true,
+            schema: { type: string, format: uuid },
+          }
+      responses:
+        "200":
+          description: Latest recorded state of the run and dataset provenance. Commands and process details are omitted.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [dataset, run]
+                properties:
+                  dataset: { type: object }
+                  run:
+                    type: object
+                    required: [run_id, experiment_id, status, event, started_at]
+                    properties:
+                      run_id: { type: string, format: uuid }
+                      experiment_id: { type: string }
+                      status:
+                        {
+                          type: string,
+                          enum: [running, completed, failed, interrupted],
+                        }
+                      event: { type: string, enum: [started, finished] }
+                      started_at: { type: string, format: date-time }
+                      ended_at: { type: string, format: date-time }
+                      exit_code: { type: integer }
+        "304": { $ref: "#/components/responses/NotModified" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/OriginNotAllowed" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "414": { $ref: "#/components/responses/RequestURITooLong" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "503": { $ref: "#/components/responses/ArtifactUnavailable" }
+  /api/v1/suggestions:
+    get:
+      summary: Suggest supported words from the selected starter sample
+      responses:
+        "200":
+          description: Up to six frequent indexed unigrams that have precomputed passage evidence.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [suggestions]
+                properties:
+                  suggestions:
+                    type: array
+                    maxItems: 6
+                    items:
+                      type: object
+                      required: [word, count]
+                      properties:
+                        word: { type: string }
+                        count: { type: integer }
+        "304": { $ref: "#/components/responses/NotModified" }
+        "403": { $ref: "#/components/responses/OriginNotAllowed" }
+        "414": { $ref: "#/components/responses/RequestURITooLong" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "503": { $ref: "#/components/responses/ArtifactUnavailable" }
+  /api/v1/authors:
+    get:
+      summary: List verified author catalog entries represented in the starter sample
+      responses:
+        "200":
+          description: Author profiles with sampled book counts, token volume, vocabulary size, and MATTR.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  authors:
+                    {
+                      type: array,
+                      items: { $ref: "#/components/schemas/AuthorSummary" },
+                    }
+                  total: { type: integer }
+                  provenance: { type: object }
+        "503": { $ref: "#/components/responses/ArtifactUnavailable" }
+  /api/v1/authors/{id}:
+    get:
+      summary: Read one sampled author profile and distinctive vocabulary
+      parameters:
+        - {
+            name: id,
+            in: path,
+            required: true,
+            schema: { type: string, pattern: "^author-[a-f0-9]{16}$" },
+          }
+      responses:
+        "200":
+          description: Sample-scoped profile, smoothed log-odds vocabulary, and shared-vocabulary peers.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  author: { $ref: "#/components/schemas/AuthorSummary" }
+                  distinctive_vocabulary:
+                    {
+                      type: array,
+                      items:
+                        { $ref: "#/components/schemas/AuthorDistinctiveWord" },
+                    }
+                  shared_authors:
+                    {
+                      type: array,
+                      items: { $ref: "#/components/schemas/SharedAuthor" },
+                    }
+                  provenance: { type: object }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "503": { $ref: "#/components/responses/ArtifactUnavailable" }
+  /api/v1/books:
+    get:
+      summary: Browse the selected PG-19 book sample
+      parameters:
+        - {
+            name: q,
+            in: query,
+            required: false,
+            schema: { type: string, maxLength: 100 },
+            description: Case-insensitive substring of title,
+            identifier,
+            or year.,
+          }
+        - {
+            name: period,
+            in: query,
+            required: false,
+            schema: { type: string, example: 1800s },
+          }
+        - {
+            name: split,
+            in: query,
+            required: false,
+            schema: { type: string, enum: [train, validation, test] },
+          }
+        - {
+            name: author_id,
+            in: query,
+            required: false,
+            schema: { type: string, maxLength: 80 },
+            description: Filter by a catalog entry explicitly labeled as an author.,
+          }
+        - {
+            name: language,
+            in: query,
+            required: false,
+            schema: { type: string, maxLength: 20, example: en },
+            description: Exact catalog language code.,
+          }
+        - {
+            name: min_year,
+            in: query,
+            required: false,
+            schema: { type: integer, minimum: 0, maximum: 3000 },
+          }
+        - {
+            name: max_year,
+            in: query,
+            required: false,
+            schema: { type: integer, minimum: 0, maximum: 3000 },
+          }
+        - {
+            name: min_tokens,
+            in: query,
+            required: false,
+            schema: { type: integer, minimum: 0, maximum: 10000000000 },
+          }
+        - {
+            name: max_tokens,
+            in: query,
+            required: false,
+            schema: { type: integer, minimum: 0, maximum: 10000000000 },
+          }
+        - {
+            name: limit,
+            in: query,
+            required: false,
+            schema: { type: integer, minimum: 1, maximum: 100, default: 50 },
+          }
+        - {
+            name: offset,
+            in: query,
+            required: false,
+            schema: { type: integer, minimum: 0, maximum: 10000, default: 0 },
+          }
+      responses:
+        "200":
+          description: Paginated book metadata from the selected starter sample.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  dataset: { type: object }
+                  books:
+                    {
+                      type: array,
+                      items: { $ref: "#/components/schemas/Book" },
+                    }
+                  total: { type: integer }
+                  limit: { type: integer }
+                  offset: { type: integer }
+        "304": { $ref: "#/components/responses/NotModified" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/OriginNotAllowed" }
+        "414": { $ref: "#/components/responses/RequestURITooLong" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "503": { $ref: "#/components/responses/ArtifactUnavailable" }
+  /api/v1/books/{id}:
+    get:
+      summary: Read one book in the selected starter sample
+      parameters:
+        - {
+            name: id,
+            in: path,
+            required: true,
+            schema: { type: string, pattern: "^[0-9]{1,10}$" },
+          }
+      responses:
+        "200":
+          description: Book metadata and dataset provenance.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  book: { $ref: "#/components/schemas/Book" }
+                  dataset: { type: object }
+        "304": { $ref: "#/components/responses/NotModified" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/OriginNotAllowed" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "414": { $ref: "#/components/responses/RequestURITooLong" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "503": { $ref: "#/components/responses/ArtifactUnavailable" }
+  /api/v1/books/{id}/passages:
+    get:
+      summary: Search or page through a sampled book's source sentences
+      parameters:
+        - {
+            name: id,
+            in: path,
+            required: true,
+            schema: { type: string, pattern: "^[0-9]{1,10}$" },
+          }
+        - {
+            name: q,
+            in: query,
+            required: false,
+            schema: { type: string, maxLength: 80 },
+          }
+        - {
+            name: limit,
+            in: query,
+            required: false,
+            schema: { type: integer, minimum: 1, maximum: 100, default: 50 },
+          }
+        - {
+            name: offset,
+            in: query,
+            required: false,
+            schema: { type: integer, minimum: 0, maximum: 10000, default: 0 },
+          }
+      responses:
+        "200":
+          description: Source sentences with stable passage IDs and original UTF-8 byte ranges.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  book: { $ref: "#/components/schemas/Book" }
+                  query: { type: string }
+                  passages:
+                    {
+                      type: array,
+                      items: { $ref: "#/components/schemas/Passage" },
+                    }
+                  limit: { type: integer }
+                  offset: { type: integer }
+                  has_more: { type: boolean }
+        "304": { $ref: "#/components/responses/NotModified" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/OriginNotAllowed" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "414": { $ref: "#/components/responses/RequestURITooLong" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "503": { $ref: "#/components/responses/ArtifactUnavailable" }
+  /api/v1/search:
+    get:
+      summary: Search indexed word and phrase prefixes
+      parameters:
+        - {
+            name: q,
+            in: query,
+            required: true,
+            schema: { type: string, minLength: 1, maxLength: 100 },
+          }
+      responses:
+        "200":
+          description: Sorted, bounded list of indexed prefix matches.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  query: { type: string }
+                  matches:
+                    { type: array, items: { type: string }, maxItems: 25 }
+                  count: { type: integer }
+        "304": { $ref: "#/components/responses/NotModified" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "403": { $ref: "#/components/responses/OriginNotAllowed" }
+        "414": { $ref: "#/components/responses/RequestURITooLong" }
+        "503": { $ref: "#/components/responses/ArtifactUnavailable" }
+  /api/v1/vocabulary:
+    get:
+      summary: Explore supported unigrams by frequency, sample novelty, and period distinctiveness
+      parameters:
+        - {
+            name: view,
+            in: query,
+            required: false,
+            schema:
+              {
+                type: string,
+                enum:
+                  [
+                    increasing,
+                    decreasing,
+                    frequent,
+                    rare,
+                    newly-observed,
+                    period-distinctive,
+                  ],
+                default: increasing,
+              },
+          }
+        - {
+            name: direction,
+            in: query,
+            required: false,
+            schema:
+              {
+                type: string,
+                enum: [increasing, decreasing],
+                default: increasing,
+              },
+          }
+        - {
+            name: from,
+            in: query,
+            required: false,
+            schema: { type: string, example: 1500s },
+          }
+        - {
+            name: to,
+            in: query,
+            required: false,
+            schema: { type: string, example: 1800s },
+          }
+        - {
+            name: min_frequency,
+            in: query,
+            required: false,
+            schema: { type: integer, minimum: 1, default: 5 },
+          }
+        - {
+            name: min_prevalence,
+            in: query,
+            required: false,
+            schema: { type: integer, minimum: 1, maximum: 500, default: 1 },
+            description: Minimum distinct sampled books containing the term within the selected range.,
+          }
+        - {
+            name: min_periods,
+            in: query,
+            required: false,
+            schema: { type: integer, minimum: 1, maximum: 100, default: 1 },
+          }
+        - {
+            name: min_length,
+            in: query,
+            required: false,
+            schema: { type: integer, minimum: 1, maximum: 80, default: 3 },
+          }
+        - {
+            name: include_stopwords,
+            in: query,
+            required: false,
+            schema: { type: boolean, default: false },
+          }
+        - {
+            name: limit,
+            in: query,
+            required: false,
+            schema: { type: integer, minimum: 1, maximum: 100, default: 30 },
+          }
+      responses:
+        "200":
+          description: Unigram series, unique-book prevalence, selected filters, and corpus-scoped rankings.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  dataset: { $ref: "#/components/schemas/Dataset" }
+                  periods:
+                    {
+                      type: array,
+                      items: { $ref: "#/components/schemas/Period" },
+                    }
+                  available_periods:
+                    {
+                      type: array,
+                      items: { $ref: "#/components/schemas/Period" },
+                    }
+                  view:
+                    {
+                      type: string,
+                      enum:
+                        [
+                          increasing,
+                          decreasing,
+                          frequent,
+                          rare,
+                          newly-observed,
+                          period-distinctive,
+                        ],
+                    }
+                  comparison: { type: string }
+                  selection: { type: string }
+                  filters: { type: object, additionalProperties: true }
+                  results:
+                    {
+                      type: array,
+                      items:
+                        { $ref: "#/components/schemas/VocabularyCandidate" },
+                    }
+        "304": { $ref: "#/components/responses/NotModified" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "422":
+          description: Per-book vectors are unavailable or the selected view lacks enough periods.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "403": { $ref: "#/components/responses/OriginNotAllowed" }
+        "414": { $ref: "#/components/responses/RequestURITooLong" }
+        "503": { $ref: "#/components/responses/ArtifactUnavailable" }
+  /api/v1/concordance:
+    get:
+      summary: Search local PG-19 source sentences with match and publication-year filters
+      parameters:
+        - {
+            name: q,
+            in: query,
+            required: true,
+            schema: { type: string, minLength: 1, maxLength: 80 },
+          }
+        - {
+            name: mode,
+            in: query,
+            required: false,
+            schema:
+              { type: string, enum: [word, phrase, prefix], default: word },
+          }
+        - {
+            name: case_sensitive,
+            in: query,
+            required: false,
+            schema: { type: boolean, default: false },
+          }
+        - {
+            name: context,
+            in: query,
+            required: false,
+            description: Number of characters retained on either side of the match,
+            schema: { type: integer, minimum: 20, maximum: 160, default: 80 },
+          }
+        - {
+            name: profile,
+            in: query,
+            required: false,
+            description: Starter sample or complete local corpus index,
+            schema:
+              { type: string, enum: [starter, full-corpus], default: starter },
+          }
+        - {
+            name: period,
+            in: query,
+            required: false,
+            schema: { type: string, example: 1800s },
+          }
+        - {
+            name: year_from,
+            in: query,
+            required: false,
+            schema: { type: integer, minimum: 1000, maximum: 3000 },
+          }
+        - {
+            name: year_to,
+            in: query,
+            required: false,
+            schema: { type: integer, minimum: 1000, maximum: 3000 },
+          }
+        - {
+            name: book_id,
+            in: query,
+            required: false,
+            schema: { type: string },
+          }
+        - {
+            name: limit,
+            in: query,
+            required: false,
+            schema: { type: integer, minimum: 1, maximum: 100, default: 50 },
+          }
+        - {
+            name: offset,
+            in: query,
+            required: false,
+            schema: { type: integer, minimum: 0, maximum: 10000, default: 0 },
+          }
+      responses:
+        "200":
+          description: Source-matched sentences and pagination state.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  query: { type: string }
+                  mode: { type: string, enum: [word, phrase, prefix] }
+                  profile: { type: string, enum: [starter, full-corpus] }
+                  case_sensitive: { type: boolean }
+                  context: { type: integer }
+                  period: { type: string }
+                  year_from: { type: integer, nullable: true }
+                  year_to: { type: integer, nullable: true }
+                  book_id: { type: string }
+                  limit: { type: integer }
+                  offset: { type: integer }
+                  results:
+                    {
+                      type: array,
+                      items: { $ref: "#/components/schemas/Passage" },
+                    }
+                  has_more: { type: boolean }
+                  available_periods:
+                    {
+                      type: array,
+                      items:
+                        {
+                          type: object,
+                          properties:
+                            {
+                              period: { type: string },
+                              books: { type: integer },
+                            },
+                        },
+                    }
+                  source: { type: string, example: PG-19 starter raw texts }
+                  dataset:
+                    type: object
+                    properties:
+                      name: { type: string }
+                      profile: { type: string }
+                      source: { type: string }
+                      generated_at: { type: string, format: date-time }
+                      dataset_fingerprint: { type: string }
+                      sample_rule: { type: string }
+                      date_note: { type: string }
+        "304": { $ref: "#/components/responses/NotModified" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "403": { $ref: "#/components/responses/OriginNotAllowed" }
+        "414": { $ref: "#/components/responses/RequestURITooLong" }
+        "503": { $ref: "#/components/responses/ArtifactUnavailable" }
+  /api/v1/words/{word}:
+    get:
+      summary: Read corpus frequency and concordance for a word or phrase
+      parameters:
+        - {
+            name: word,
+            in: path,
+            required: true,
+            schema: { type: string, maxLength: 100 },
+          }
+      responses:
+        "200":
+          description: Frequency points, source passages, and dataset provenance.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  word: { type: string }
+                  frequency:
+                    {
+                      type: array,
+                      items: { $ref: "#/components/schemas/FrequencyPoint" },
+                    }
+                  passages:
+                    {
+                      type: array,
+                      items: { $ref: "#/components/schemas/Passage" },
+                    }
+                  dataset: { $ref: "#/components/schemas/Dataset" }
+        "304": { $ref: "#/components/responses/NotModified" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "403": { $ref: "#/components/responses/OriginNotAllowed" }
+        "414": { $ref: "#/components/responses/RequestURITooLong" }
+        "503": { $ref: "#/components/responses/ArtifactUnavailable" }
+  /api/v1/words/{word}/frequency:
+    get:
+      summary: Read corpus-observed frequency for a word or phrase
+      parameters:
+        - {
+            name: word,
+            in: path,
+            required: true,
+            schema: { type: string, maxLength: 100 },
+          }
+        - {
+            name: profile,
+            in: query,
+            required: false,
+            schema:
+              {
+                type: string,
+                enum: [starter, partial-corpus],
+                default: starter,
+              },
+            description: The partial-corpus profile is built only from checksum-verified UTF-8-valid PG-19 texts and explicitly excludes invalid or unavailable source records.,
+          }
+        - {
+            name: period,
+            in: query,
+            required: false,
+            schema: { type: string, example: 1800s },
+            description: Restrict the series to one represented publication century.,
+          }
+      responses:
+        "200":
+          description: Corpus frequency, denominator, book support, and provenance without passage payloads. Partial profile responses disclose their excluded records and incomplete coverage status.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [word, period, frequency, dataset]
+                properties:
+                  word: { type: string }
+                  period: { type: string }
+                  frequency:
+                    {
+                      type: array,
+                      items: { $ref: "#/components/schemas/FrequencyPoint" },
+                    }
+                  dataset:
+                    type: object
+                    required: [name, profile, dataset_fingerprint]
+                    properties:
+                      name: { type: string }
+                      profile: { type: string }
+                      dataset_fingerprint: { type: string }
+        "304": { $ref: "#/components/responses/NotModified" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/OriginNotAllowed" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "414": { $ref: "#/components/responses/RequestURITooLong" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "503": { $ref: "#/components/responses/ArtifactUnavailable" }
+  /api/v1/words:
+    get:
+      summary: Browse indexed unigrams and phrases
+      parameters:
+        - {
+            name: q,
+            in: query,
+            required: false,
+            schema: { type: string, maxLength: 100 },
+            description: Case-insensitive prefix of the normalized indexed term.,
+          }
+        - {
+            name: type,
+            in: query,
+            required: false,
+            schema:
+              { type: string, enum: [all, unigram, phrase], default: all },
+          }
+        - {
+            name: period,
+            in: query,
+            required: false,
+            schema: { type: string, example: 1800s },
+            description: Restrict counts to one represented publication century.,
+          }
+        - {
+            name: min_count,
+            in: query,
+            required: false,
+            schema:
+              { type: integer, minimum: 0, maximum: 10000000000, default: 1 },
+            description: Minimum summed occurrence count in the selected period or periods.,
+          }
+        - {
+            name: limit,
+            in: query,
+            required: false,
+            schema: { type: integer, minimum: 1, maximum: 100, default: 50 },
+          }
+        - {
+            name: offset,
+            in: query,
+            required: false,
+            schema: { type: integer, minimum: 0, maximum: 10000, default: 0 },
+          }
+      responses:
+        "200":
+          description: Paginated corpus terms with their observed frequency series, period denominators, and book-period support.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  [
+                    dataset,
+                    query,
+                    type,
+                    period,
+                    min_count,
+                    total,
+                    limit,
+                    offset,
+                    results,
+                  ]
+                properties:
+                  dataset: { type: object }
+                  query: { type: string }
+                  type: { type: string, enum: [all, unigram, phrase] }
+                  period: { type: string }
+                  min_count: { type: integer }
+                  total: { type: integer }
+                  limit: { type: integer }
+                  offset: { type: integer }
+                  results:
+                    type: array
+                    items:
+                      type: object
+                      required:
+                        [
+                          word,
+                          type,
+                          total_count,
+                          book_period_prevalence,
+                          frequency,
+                        ]
+                      properties:
+                        word: { type: string }
+                        type: { type: string, enum: [unigram, phrase] }
+                        total_count: { type: integer, format: int64 }
+                        book_period_prevalence: { type: integer }
+                        frequency:
+                          {
+                            type: array,
+                            items:
+                              { $ref: "#/components/schemas/FrequencyPoint" },
+                          }
+        "304": { $ref: "#/components/responses/NotModified" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/OriginNotAllowed" }
+        "414": { $ref: "#/components/responses/RequestURITooLong" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "503": { $ref: "#/components/responses/ArtifactUnavailable" }
+  /api/v1/words/{word}/collocations:
+    get:
+      summary: Compute sentence-window collocations from the sampled source texts
+      parameters:
+        - {
+            name: word,
+            in: path,
+            required: true,
+            schema: { type: string, pattern: "^[^ ]+$", maxLength: 80 },
+          }
+        - {
+            name: period,
+            in: query,
+            required: false,
+            schema: { type: string, example: 1800s },
+          }
+        - {
+            name: window,
+            in: query,
+            required: false,
+            schema: { type: integer, minimum: 1, maximum: 20, default: 4 },
+          }
+        - {
+            name: limit,
+            in: query,
+            required: false,
+            schema: { type: integer, minimum: 1, maximum: 50, default: 12 },
+          }
+      responses:
+        "200":
+          description: Normalized sentence co-occurrence and bounded book-linked evidence.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  word: { type: string }
+                  metric: { type: string }
+                  minimum_cooccurrence_sentences: { type: integer }
+                  periods:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        period: { type: string }
+                        window_tokens: { type: integer }
+                        sentence_count: { type: integer }
+                        word_sentences: { type: integer }
+                        collocations:
+                          {
+                            type: array,
+                            items: { $ref: "#/components/schemas/Collocation" },
+                          }
+        "304": { $ref: "#/components/responses/NotModified" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "403": { $ref: "#/components/responses/OriginNotAllowed" }
+        "414": { $ref: "#/components/responses/RequestURITooLong" }
+        "503": { $ref: "#/components/responses/ArtifactUnavailable" }
+  /api/v1/words/{word}/neighbors:
+    get:
+      summary: Read bounded semantic neighbors by period
+      parameters:
+        - {
+            name: word,
+            in: path,
+            required: true,
+            schema: { type: string, maxLength: 100 },
+          }
+        - {
+            name: period,
+            in: query,
+            required: false,
+            schema: { type: string, example: 1800s },
+          }
+        - {
+            name: limit,
+            in: query,
+            required: false,
+            schema: { type: integer, minimum: 1, maximum: 50, default: 12 },
+          }
+      responses:
+        "200":
+          description: Artifact-backed cosine neighbors with dataset compatibility and interpretation notes.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  word: { type: string }
+                  model: { type: string }
+                  dataset: { type: object }
+                  compatibility_status:
+                    { type: string, enum: [complete, version-unverified] }
+                  period: { type: string }
+                  limit: { type: integer }
+                  neighborhoods:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        period: { type: string }
+                        trajectory: { type: object }
+                        neighbors:
+                          type: array
+                          items:
+                            type: object
+                            properties:
+                              word: { type: string }
+                              cosine_similarity: { type: number }
+                              count: { type: integer }
+                              position: { type: object }
+                  interpretation: { type: string }
+        "304": { $ref: "#/components/responses/NotModified" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/OriginNotAllowed" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "414": { $ref: "#/components/responses/RequestURITooLong" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "503": { $ref: "#/components/responses/ArtifactUnavailable" }
+  /api/v1/words/{word}/trajectory:
+    get:
+      summary: Read a target word's projected semantic trajectory
+      parameters:
+        - {
+            name: word,
+            in: path,
+            required: true,
+            schema: { type: string, maxLength: 100 },
+          }
+      responses:
+        "200":
+          description: Period positions from the target-local PCA projection and its comparability caveat.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  word: { type: string }
+                  model: { type: string }
+                  dataset: { type: object }
+                  compatibility_status:
+                    { type: string, enum: [complete, version-unverified] }
+                  reference_period: { type: string }
+                  points:
+                    {
+                      type: array,
+                      items:
+                        {
+                          type: object,
+                          properties:
+                            {
+                              period: { type: string },
+                              position: { type: object },
+                            },
+                        },
+                    }
+                  projection: { type: string }
+                  interpretation: { type: string }
+        "304": { $ref: "#/components/responses/NotModified" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/OriginNotAllowed" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "414": { $ref: "#/components/responses/RequestURITooLong" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "503": { $ref: "#/components/responses/ArtifactUnavailable" }
+  /api/v1/words/{word}/drift:
+    get:
+      summary: Read exploratory adjacent-period semantic drift diagnostics
+      parameters:
+        - {
+            name: word,
+            in: path,
+            required: true,
+            schema: { type: string, maxLength: 100 },
+          }
+      responses:
+        "200":
+          description: Cosine displacement and neighborhood turnover with inferential status.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  word: { type: string }
+                  model: { type: string }
+                  dataset: { type: object }
+                  compatibility_status:
+                    { type: string, enum: [complete, version-unverified] }
+                  drift:
+                    {
+                      type: array,
+                      items:
+                        {
+                          type: object,
+                          properties:
+                            {
+                              from: { type: string },
+                              to: { type: string },
+                              cosine_displacement: { type: number },
+                              neighbor_turnover: { type: number },
+                              shared_neighbors: { type: integer },
+                            },
+                        },
+                    }
+                  inference_status: { type: string }
+                  interpretation: { type: string }
+        "304": { $ref: "#/components/responses/NotModified" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/OriginNotAllowed" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "414": { $ref: "#/components/responses/RequestURITooLong" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "503": { $ref: "#/components/responses/ArtifactUnavailable" }
+  /api/v1/words/{word}/reliability:
+    get:
+      summary: Read semantic sensitivity and alignment-fit diagnostics
+      parameters:
+        - {
+            name: word,
+            in: path,
+            required: true,
+            schema: { type: string, maxLength: 100 },
+          }
+      responses:
+        "200":
+          description: Target-excluded anchor fit, frequency-matched controls, and limits of interpretation.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  word: { type: string }
+                  model: { type: string }
+                  dataset: { type: object }
+                  compatibility_status:
+                    { type: string, enum: [complete, version-unverified] }
+                  inference_status: { type: string }
+                  target_excluded_anchor_rmse_mean: { type: number }
+                  frequency_coverage: { type: array, items: { type: object } }
+                  frequency_matched_controls: { type: object, nullable: true }
+                  sensitivity:
+                    {
+                      type: object,
+                      description: Per-target stability artifacts are included only when present,
+                      fingerprint-compatible,
+                      and available for the target. Status identifies not-built,
+                      stale,
+                      unsupported,
+                      version-unverified,
+                      or model-mismatched records.,
+                    }
+                  interpretation: { type: string }
+        "304": { $ref: "#/components/responses/NotModified" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/OriginNotAllowed" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "414": { $ref: "#/components/responses/RequestURITooLong" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "503": { $ref: "#/components/responses/ArtifactUnavailable" }
+  /api/v1/semantic/words/{word}:
+    get:
+      summary: Read exploratory aligned semantic neighborhoods and drift measures
+      parameters:
+        - {
+            name: word,
+            in: path,
+            required: true,
+            schema: { type: string, maxLength: 100 },
+          }
+      responses:
+        "200": { description: Local semantic-atlas artifact record. }
+        "304": { $ref: "#/components/responses/NotModified" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "403": { $ref: "#/components/responses/OriginNotAllowed" }
+        "414": { $ref: "#/components/responses/RequestURITooLong" }
+        "503": { $ref: "#/components/responses/ArtifactUnavailable" }
+  /api/v1/compare:
+    post:
+      summary: Compare corpus-observed frequency series
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [words]
+              properties:
+                words:
+                  type: array
+                  minItems: 2
+                  maxItems: 4
+                  uniqueItems: true
+                  items: { type: string, minLength: 1, maxLength: 100 }
+                periods:
+                  type: array
+                  maxItems: 6
+                  uniqueItems: true
+                  items: { type: string, example: 1800s }
+      responses:
+        "200":
+          description: Aligned frequency series with common period denominators and corpus provenance.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [dataset, periods, series, metric, interpretation]
+                properties:
+                  dataset: { type: object }
+                  periods:
+                    {
+                      type: array,
+                      items: { $ref: "#/components/schemas/Period" },
+                    }
+                  series:
+                    type: array
+                    items:
+                      type: object
+                      required: [word, frequency]
+                      properties:
+                        word: { type: string }
+                        frequency:
+                          {
+                            type: array,
+                            items:
+                              { $ref: "#/components/schemas/FrequencyPoint" },
+                          }
+                  metric: { type: string }
+                  interpretation: { type: string }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/OriginNotAllowed" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "413": { description: Comparison request body exceeds 4096 bytes. }
+        "414": { $ref: "#/components/responses/RequestURITooLong" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "503": { $ref: "#/components/responses/ArtifactUnavailable" }
+components:
+  schemas:
+    Health:
+      type: object
+      properties: { status: { const: ok } }
+    Dataset:
+      type: object
+      properties:
+        name: { type: string }
+        profile: { type: string }
+        source: { type: string }
+        revision: { type: string }
+        metadata_sha256: { type: string }
+        bibliographic_metadata_sha256:
+          {
+            type: string,
+            description: SHA-256 of the separately versioned Project Gutenberg catalog snapshot,
+            when available.,
+          }
+        bibliographic_metadata_source: { type: string }
+        dataset_fingerprint:
+          {
+            type: string,
+            description: SHA-256 over the selected source documents,
+            sample rule,
+            metadata snapshot,
+            and tokenizer pipeline; frequency bin width and requested year range are recorded separately.,
+          }
+        generated_at: { type: string, format: date-time }
+        sample_rule: { type: string }
+        frequency_period_width_years:
+          { type: integer, enum: [1, 10, 25, 50, 100] }
+        requested_year_range: { $ref: "#/components/schemas/YearRange" }
+        observed_date_range: { $ref: "#/components/schemas/YearRange" }
+        date_note: { type: string }
+        book_count: { type: integer }
+        token_count: { type: integer }
+        books: { type: array, items: { $ref: "#/components/schemas/Book" } }
+    YearRange:
+      type: object
+      properties:
+        from: { type: integer, nullable: true }
+        to: { type: integer, nullable: true }
+    Book:
+      type: object
+      properties:
+        id: { type: string }
+        title: { type: string }
+        year: { type: integer }
+        split: { type: string }
+        source_url: { type: string, format: uri }
+        sha256: { type: string }
+        tokens: { type: integer }
+        gutenberg_title:
+          {
+            type: string,
+            description: Project Gutenberg catalog title; PG-19 title is retained separately.,
+          }
+        gutenberg_issued:
+          {
+            type: string,
+            format: date,
+            nullable: true,
+            description: Project Gutenberg ebook issue date,
+            not an original print date.,
+          }
+        authors:
+          {
+            type: array,
+            items: { $ref: "#/components/schemas/BibliographicAuthor" },
+          }
+        languages: { type: array, items: { type: string } }
+        subjects: { type: array, items: { type: string } }
+        library_of_congress_classes: { type: array, items: { type: string } }
+        bookshelves: { type: array, items: { type: string } }
+        mattr_1000:
+          {
+            type: number,
+            nullable: true,
+            description: Per-book moving-average type-token ratio using 1000-token windows and 100-token stride.,
+          }
+    BibliographicAuthor:
+      type: object
+      properties:
+        id: { type: string, pattern: "^author-[a-f0-9]{16}$" }
+        name: { type: string }
+        role:
+          {
+            type: string,
+            description: Catalog role; only author entries are used in author analysis.,
+          }
+        catalog_role: { type: string }
+    AuthorSummary:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        books: { type: array, items: { $ref: "#/components/schemas/Book" } }
+        book_count: { type: integer }
+        total_observed_tokens: { type: integer }
+        vocabulary_size: { type: integer }
+        mattr_1000: { type: number, nullable: true }
+        publication_distribution:
+          { type: array, items: { $ref: "#/components/schemas/Period" } }
+    AuthorDistinctiveWord:
+      type: object
+      properties:
+        word: { type: string }
+        count: { type: integer }
+        book_support: { type: integer }
+        per_million: { type: number }
+        log_odds_z: { type: number }
+    SharedAuthor:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        shared_vocabulary_size: { type: integer }
+        jaccard: { type: number }
+    Period:
+      type: object
+      properties:
+        period: { type: string }
+        tokens: { type: integer }
+        books: { type: integer }
+    FrequencyPoint:
+      type: object
+      properties:
+        period: { type: string }
+        count: { type: integer }
+        tokens: { type: integer }
+        books_containing: { type: integer }
+        per_million: { type: number }
+        authors_sampled:
+          {
+            type: integer,
+            description: Distinct cataloged author-role entries with at least one book in the period.,
+          }
+        authors_containing:
+          {
+            type: integer,
+            description: Distinct cataloged author-role entries with at least one sampled book containing the term. Coauthored books count for each listed author.,
+          }
+        author_prevalence:
+          {
+            type: number,
+            nullable: true,
+            description: Authors containing the term divided by authors sampled in the period; null when author coverage is unavailable.,
+          }
+        author_prevalence_status:
+          {
+            type: string,
+            description: Coverage status and interpretation for the author prevalence fields.,
+          }
+        books_sampled:
+          { type: integer, description: Number of sampled books in the period. }
+        book_balanced_per_million:
+          {
+            type: number,
+            nullable: true,
+            description: Arithmetic mean of per-book normalized frequencies.,
+          }
+        bootstrap_95_low:
+          {
+            type: number,
+            description: Lower 95% document-bootstrap percentile bound; omitted below five books.,
+          }
+        bootstrap_95_high:
+          {
+            type: number,
+            description: Upper 95% document-bootstrap percentile bound; omitted below five books.,
+          }
+        uncertainty_status:
+          {
+            type: string,
+            description: Method or reason no interval was estimated.,
+          }
+    Passage:
+      type: object
+      properties:
+        passage_id:
+          {
+            type: string,
+            description: Stable PG-19 object and half-open source byte range identifier.,
+          }
+        book_id: { type: string }
+        title: { type: string }
+        year: { type: integer }
+        text: { type: string }
+        context_left:
+          {
+            type: string,
+            description: Left side of a concordance match for aligned KWIC display.,
+          }
+        match_text:
+          {
+            type: string,
+            description: Matched word,
+            phrase,
+            or prefix expansion.,
+          }
+        context_right:
+          {
+            type: string,
+            description: Right side of a concordance match for aligned KWIC display.,
+          }
+        original_start_byte:
+          {
+            type: integer,
+            minimum: 0,
+            description: Inclusive UTF-8 byte offset in the original downloaded source object.,
+          }
+        original_end_byte:
+          {
+            type: integer,
+            minimum: 0,
+            description: Exclusive UTF-8 byte offset in the original downloaded source object.,
+          }
+    Collocation:
+      type: object
+      properties:
+        word: { type: string }
+        cooccurrence_sentences: { type: integer }
+        word_sentences: { type: integer }
+        context_word_sentences: { type: integer }
+        pmi: { type: number }
+        positive_pmi: { type: number }
+        normalized_pmi: { type: number }
+        books_containing: { type: integer }
+        evidence:
+          { type: array, items: { $ref: "#/components/schemas/Passage" } }
+    VocabularyCandidate:
+      type: object
+      properties:
+        word: { type: string }
+        frequency:
+          {
+            type: array,
+            items: { $ref: "#/components/schemas/FrequencyPoint" },
+          }
+        total_count: { type: integer }
+        book_period_prevalence: { type: integer }
+        document_prevalence:
+          {
+            type: integer,
+            description: Unique sampled books containing the term in the selected periods.,
+          }
+        supported_periods: { type: integer }
+        first_period: { type: string }
+        last_period: { type: string }
+        peak_period: { type: string }
+        first_per_million: { type: number }
+        last_per_million: { type: number }
+        delta_per_million: { type: number }
+        distinctiveness:
+          {
+            type: number,
+            description: Peak period rate divided by the mean rate in other selected periods,
+            with a 0.5 per-million floor.,
+          }
+        author_prevalence:
+          type: object
+          properties:
+            authors_containing: { type: integer }
+            authors_sampled: { type: integer }
+            proportion: { type: number, nullable: true }
+            status: { type: string }
+    Error:
+      type: object
+      required: [error]
+      properties: { error: { type: string } }
+  responses:
+    RequestURITooLong:
+      description: Request target exceeds the API 2048-byte limit.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    NotModified:
+      description: Strong ETag matches the current dataset fingerprint and response representation.
+      headers:
+        ETag:
+          schema: { type: string }
+        Cache-Control:
+          schema: { type: string }
+    OriginNotAllowed:
+      description: Request origin is absent from the configured CORS allowlist.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    RateLimited:
+      description: Per-client request limit exceeded. Includes a Retry-After header.
+      headers:
+        Retry-After:
+          schema: { type: integer, minimum: 1 }
+        RateLimit-Limit:
+          schema: { type: integer }
+        RateLimit-Remaining:
+          schema: { type: integer }
+        RateLimit-Reset:
+          schema:
+            {
+              type: integer,
+              description: Seconds until the fixed window resets.,
+            }
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    BadRequest:
+      description: Invalid request parameter.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    NotFound:
+      description: Word or analysis is absent from this sampled artifact.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    ArtifactUnavailable:
+      description: Local starter artifacts have not been built or the request deadline was exceeded.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
