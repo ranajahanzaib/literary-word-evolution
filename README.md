@@ -129,7 +129,7 @@ pnpm build
 
 The generated `data/processed/starter.json` is needed at runtime for corpus-backed observations. It is intentionally not checked in.
 
-Run `pnpm e2e` to exercise the real-data browser workflow in Chromium. It requires the starter corpus and trained/aligned semantic artifacts; build them with `make data-sample`, `make train-sample`, and `make semantic-sample` first. The CI browser job creates these artifacts before running the workflow.
+Run `pnpm e2e` to exercise the real-data browser workflow in Chromium. It requires the starter corpus and trained/aligned semantic artifacts; build them with `make data-sample`, `make train-sample`, `make semantic-sample`, and `make distributional-sample` first. The CI browser job creates these artifacts before running the workflow.
 
 The Rust CLI downloads official GCS objects and validates the local raw snapshot and starter artifact as part of `make data-sample`; Rayon counts book documents concurrently. Inspect or validate source files separately with `make corpus-inspect` and `make corpus-validate`; these write ignored manifests under `data/manifests/`. Use `make artifact-validate` to rerun the generated-artifact checks.
 

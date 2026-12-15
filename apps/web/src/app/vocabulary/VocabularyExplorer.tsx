@@ -11,8 +11,8 @@ import {
   TrendingUp,
 } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { FormEvent, useEffect, useState } from "react";
+import VocabularyCharts from "./VocabularyCharts";
 
 type View =
   | "increasing"
@@ -20,7 +20,8 @@ type View =
   | "frequent"
   | "rare"
   | "newly-observed"
-  | "period-distinctive";
+  | "period-distinctive"
+  | "contextual-displacement" | "stable-contexts" | "author-distinctive" | "spelling-variants";
 type Frequency = {
   period: string;
   count: number;
@@ -41,6 +42,11 @@ type Candidate = {
   last_per_million: number;
   delta_per_million: number;
   distinctiveness: number;
+  category: string;
+  context: { displacement: number; stability: number; transitions: number } | null;
+  author_score: number | null;
+  context_profiles: { period: string; contexts: { word: string; evidence: { title: string; source_url: string; text: string } | null }[] }[];
+  variants: { word: string; total_count: number; counts: number[] }[] | null;
   author_prevalence: {
     authors_containing: number;
     authors_sampled: number;
@@ -56,6 +62,7 @@ type Filters = {
   min_periods: number;
   min_length: number;
   include_stopwords: boolean;
+  author: string;
 };
 type Response = {
   dataset: {
@@ -72,6 +79,13 @@ type Response = {
   selection: string;
   filters: Filters;
   results: Candidate[];
+  available_authors: { id: string; name: string }[];
+  selected_author: { id: string; name: string } | null;
+  charts: {
+    scatter: { word: string; frequency: number; displacement: number; transitions: number }[];
+    survival: { lag: number; eligible: number; sustained: number; proportion: number | null }[];
+    candidate_count: number; scatter_note: string; survival_note: string;
+  };
   error?: string;
 };
 const format = new Intl.NumberFormat("en-US");
@@ -82,7 +96,25 @@ const titles: Record<View, string> = {
   rare: "Rare in this sample",
   "newly-observed": "Newly observed in this corpus",
   "period-distinctive": "Period-distinctive",
+  "contextual-displacement": "High contextual displacement",
+  "stable-contexts": "Stable contextual associations",
+  "author-distinctive": "Author-distinctive vocabulary",
+  "spelling-variants": "Historical spelling variants",
 };
+
+function rankingMeasure(candidate: Candidate, view: View, periods: Response["available_periods"]) {
+  switch (view) {
+    case "increasing": return Math.max(0, candidate.delta_per_million);
+    case "decreasing": return Math.max(0, -candidate.delta_per_million);
+    case "rare": return 1 / Math.max(1, candidate.total_count);
+    case "newly-observed": return 1 + periods.findIndex((period) => period.period === candidate.first_period);
+    case "period-distinctive": return candidate.distinctiveness;
+    case "contextual-displacement": return candidate.context?.displacement ?? 0;
+    case "stable-contexts": return candidate.context?.stability ?? 0;
+    case "author-distinctive": return Math.max(0, candidate.author_score ?? 0);
+    default: return candidate.total_count;
+  }
+}
 
 function Sparkline({ candidate }: { candidate: Candidate }) {
   const values = candidate.frequency.map((point) => point.per_million ?? 0);
@@ -184,7 +216,6 @@ export default function VocabularyExplorer({
   initialView: View;
   initialFilters: Filters;
 }) {
-  const router = useRouter();
   const [view, setView] = useState<View>(initialView);
   const [draftFilters, setDraftFilters] = useState<Filters>(initialFilters);
   const [appliedFilters, setAppliedFilters] = useState<Filters>(initialFilters);
@@ -201,7 +232,9 @@ export default function VocabularyExplorer({
       min_periods: String(appliedFilters.min_periods),
       min_length: String(appliedFilters.min_length),
       include_stopwords: String(appliedFilters.include_stopwords),
+      charts: "true",
     });
+    if (appliedFilters.author) params.set("author", appliedFilters.author);
     if (appliedFilters.from) params.set("from", appliedFilters.from);
     if (appliedFilters.to) params.set("to", appliedFilters.to);
     fetch(`/api/vocabulary?${params}`, { signal: controller.signal })
@@ -243,10 +276,11 @@ export default function VocabularyExplorer({
       min_length: String(next.min_length),
       include_stopwords: String(next.include_stopwords),
     });
+    if (next.author) params.set("author", next.author);
     if (next.from) params.set("from", next.from);
     if (next.to) params.set("to", next.to);
     params.set("view", view);
-    router.replace(`/vocabulary?${params}`, { scroll: false });
+    window.history.replaceState(null, "", `/vocabulary?${params}`);
   };
   const chooseView = (next: View) => {
     setLoading(true);
@@ -259,11 +293,14 @@ export default function VocabularyExplorer({
       min_length: String(appliedFilters.min_length),
       include_stopwords: String(appliedFilters.include_stopwords),
     });
+    if (appliedFilters.author) params.set("author", appliedFilters.author);
     if (appliedFilters.from) params.set("from", appliedFilters.from);
     if (appliedFilters.to) params.set("to", appliedFilters.to);
-    router.replace(`/vocabulary?${params}`, { scroll: false });
+    window.history.replaceState(null, "", `/vocabulary?${params}`);
   };
   const heatmapCandidates = data?.results.slice(0, 18) ?? [];
+  const rankingMaximum = data ? Math.max(0, ...data.results.map((candidate) =>
+    rankingMeasure(candidate, data.view, data.available_periods))) : 0;
   const heatmapMaximum = Math.max(
     1,
     ...heatmapCandidates.flatMap((candidate) =>
@@ -399,6 +436,14 @@ export default function VocabularyExplorer({
               }
             />
           </label>
+          {view === "author-distinctive" && <label>
+            Catalog author
+            <select aria-label="Vocabulary author"
+              value={draftFilters.author || data?.selected_author?.id || ""}
+              onChange={(event) => updateFilter("author", event.target.value)}>
+              {data?.available_authors.map((author) => <option key={author.id} value={author.id}>{author.name}</option>)}
+            </select>
+          </label>}
           <label className="vocab-stopword-filter">
             <input
               type="checkbox"
@@ -453,6 +498,9 @@ export default function VocabularyExplorer({
                       {candidate.word}
                     </Link>
                   </h2>
+                  <span className="vocab-ranking-track" aria-hidden="true">
+                    <span style={{ width: `${rankingMaximum ? rankingMeasure(candidate, data.view, data.available_periods) / rankingMaximum * 100 : 0}%` }} />
+                  </span>
                   <p>
                     {format.format(candidate.total_count)} occurrences ·{" "}
                     {candidate.document_prevalence} books ·{" "}
@@ -477,6 +525,37 @@ export default function VocabularyExplorer({
                       <BookOpen size={12} /> Inspect evidence
                     </a>
                   </div>
+                  {view === "contextual-displacement" && candidate.context && (
+                    <small className="vocab-distinctive-note">Mean context JSD {candidate.context.displacement.toFixed(3)} · {candidate.context.transitions} transitions</small>
+                  )}
+                  {view === "stable-contexts" && candidate.context && (
+                    <small className="vocab-distinctive-note">Mean context Jaccard {candidate.context.stability.toFixed(3)} · {candidate.context.transitions} transitions</small>
+                  )}
+                  {!!candidate.context_profiles.length && <details className="vocab-context-details">
+                    <summary>Context words by period</summary>
+                    {candidate.context_profiles.map((profile) => <div key={profile.period}>
+                      <strong>{profile.period}</strong>
+                      {profile.contexts.map((entry) => <div key={entry.word}>
+                        <Link href={`/word/${encodeURIComponent(entry.word)}`}>{entry.word}</Link>
+                        {entry.evidence && <details><summary>Source passage</summary>
+                          <blockquote><p>{entry.evidence.text}</p>
+                            <a href={entry.evidence.source_url} target="_blank" rel="noreferrer">{entry.evidence.title}</a>
+                          </blockquote>
+                        </details>}
+                      </div>)}
+                    </div>)}
+                  </details>}
+                  {view === "author-distinctive" && candidate.author_score != null && (
+                    <small className="vocab-distinctive-note">Log-odds z {candidate.author_score.toFixed(2)} · {data.selected_author?.name}</small>
+                  )}
+                  {candidate.variants && <div className="vocab-variants">
+                    {candidate.variants.map((variant) => <Link key={variant.word} href={`/concordance?q=${encodeURIComponent(variant.word)}`}>
+                      {variant.word} · {format.format(variant.total_count)}
+                    </Link>)}
+                    <details><summary>Variant counts by period</summary>
+                      {data.periods.map((period, i) => <p key={period.period}>{period.period}: {candidate.variants?.map((variant) => `${variant.word} ${variant.counts[i]}`).join(" · ")}</p>)}
+                    </details>
+                  </div>}
                   {view === "period-distinctive" && (
                     <small className="vocab-distinctive-note">
                       Peak: {candidate.peak_period} · peak/other-period mean{" "}
@@ -499,7 +578,11 @@ export default function VocabularyExplorer({
                   </strong>
                 ) : (
                   <strong className="vocab-delta">
-                    {view === "frequent" || view === "rare"
+                    {view === "contextual-displacement" ? candidate.context?.displacement.toFixed(3) :
+                      view === "stable-contexts" ? candidate.context?.stability.toFixed(3) :
+                      view === "author-distinctive" ? candidate.author_score?.toFixed(2) :
+                      view === "spelling-variants" ? format.format(candidate.total_count) :
+                      view === "frequent" || view === "rare"
                       ? format.format(candidate.total_count)
                       : view === "newly-observed"
                         ? candidate.first_period
@@ -586,14 +669,17 @@ export default function VocabularyExplorer({
             </p>
           </section>
         )}
+        {data && <VocabularyCharts data={data}/>}
         {data?.results.length === 0 && !loading && (
           <div className="archive-empty">
             No terms meet these filters in the selected periods.
           </div>
         )}
         <p className="archive-caution">
-          Frequency rankings are unadjusted for author, genre, spelling
-          variation, or evaluation uncertainty. Author prevalence counts
+          Rankings describe the sampled texts. Context scores depend on the
+          distributional profile and supported periods. Spelling pairs are
+          curated alternatives that may reflect regional usage or older forms.
+          Author-distinctive scores compare attributed books with other books. Author prevalence counts
           distinct catalog author roles whose books contain a term within the
           selected periods; coauthored books count for each listed author.
           Author filters are not applied to frequency ranks. A sampled zero is

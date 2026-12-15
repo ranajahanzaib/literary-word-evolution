@@ -13,6 +13,7 @@ type Filters = {
   min_periods: number;
   min_length: number;
   include_stopwords: boolean;
+  author: string;
 };
 type View =
   | "increasing"
@@ -20,14 +21,15 @@ type View =
   | "frequent"
   | "rare"
   | "newly-observed"
-  | "period-distinctive";
+  | "period-distinctive"
+  | "contextual-displacement" | "stable-contexts" | "author-distinctive" | "spelling-variants";
 const views = new Set<View>([
   "increasing",
   "decreasing",
   "frequent",
   "rare",
   "newly-observed",
-  "period-distinctive",
+  "period-distinctive", "contextual-displacement", "stable-contexts", "author-distinctive", "spelling-variants",
 ]);
 const first = (value?: string | string[]) =>
   Array.isArray(value) ? value[0] : value;
@@ -56,10 +58,10 @@ export default async function VocabularyPage({
     min_periods: integer(first(params.min_periods), 1, 100),
     min_length: integer(first(params.min_length), 3, 80),
     include_stopwords: first(params.include_stopwords) === "true",
+    author: first(params.author) ?? "",
   };
   return (
     <VocabularyExplorer
-      key={JSON.stringify({ view, filters })}
       initialView={view}
       initialFilters={filters}
     />
