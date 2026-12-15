@@ -9,6 +9,127 @@ info:
 servers:
   - url: http://127.0.0.1:8080
 paths:
+  /api/v1/health:
+    get:
+      summary: Check API process health
+      description: Process liveness only. Corpus availability is reported by the corpus endpoint.
+      responses:
+        "200":
+          description: Process is healthy.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Health" }
+        "403": { $ref: "#/components/responses/OriginNotAllowed" }
+        "414": { $ref: "#/components/responses/RequestURITooLong" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+  /api/v1/words/{word}/contexts:
+    get:
+      summary: Read source passages containing a word or phrase
+      description: Uses the starter concordance index. Results include source URLs and original byte offsets.
+      parameters:
+        - { name: word, in: path, required: true, schema: { type: string, minLength: 1, maxLength: 80 } }
+        - { name: period, in: query, schema: { type: string }, description: An observed starter period. }
+        - { name: context, in: query, schema: { type: integer, minimum: 20, maximum: 160, default: 80 } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 50 } }
+        - { name: offset, in: query, schema: { type: integer, minimum: 0, maximum: 10000, default: 0 } }
+      responses:
+        "200":
+          description: Paginated concordance results and dataset provenance.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  query: { type: string }
+                  mode: { type: string, enum: [word, phrase] }
+                  context: { type: integer }
+                  period: { type: string }
+                  limit: { type: integer }
+                  offset: { type: integer }
+                  has_more: { type: boolean }
+                  source: { type: string }
+                  dataset: { type: object }
+                  results:
+                    type: array
+                    items:
+                      allOf:
+                        - { $ref: "#/components/schemas/Passage" }
+                        - type: object
+                          properties:
+                            source_url: { type: string }
+        "304": { $ref: "#/components/responses/NotModified" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/OriginNotAllowed" }
+        "414": { $ref: "#/components/responses/RequestURITooLong" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "503": { $ref: "#/components/responses/ArtifactUnavailable" }
+  /api/v1/words/{word}/authors:
+    get:
+      summary: Read cataloged authors whose sampled books contain a term
+      description: Rates use all sampled tokens attributed to each author in the selected period. Coauthored books count for each author. Per-book counts and catalog metadata are required.
+      parameters:
+        - { name: word, in: path, required: true, schema: { type: string, minLength: 1, maxLength: 80 } }
+        - { name: period, in: query, schema: { type: string } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 50 } }
+        - { name: offset, in: query, schema: { type: integer, minimum: 0, maximum: 10000, default: 0 } }
+      responses:
+        "200":
+          description: Authors ranked by observed count, with token and book support.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  word: { type: string }
+                  period: { type: string }
+                  authors: { type: array, items: { $ref: "#/components/schemas/WordAuthor" } }
+                  total: { type: integer }
+                  limit: { type: integer }
+                  offset: { type: integer }
+                  has_more: { type: boolean }
+                  dataset: { type: object }
+                  interpretation: { type: string }
+        "304": { $ref: "#/components/responses/NotModified" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/OriginNotAllowed" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "414": { $ref: "#/components/responses/RequestURITooLong" }
+        "422": { description: Per-book counts are unavailable for the term. }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "503": { $ref: "#/components/responses/ArtifactUnavailable" }
+  /api/v1/exports:
+    post:
+      summary: Export a bounded corpus analysis
+      description: Returns a downloadable JSON or CSV representation of frequency, contexts, authors, or comparison results. CSV includes a provenance record and data records. No server-side files are created.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ExportRequest" }
+      responses:
+        "200":
+          description: Selected data with configuration and dataset provenance.
+          headers:
+            Content-Disposition: { schema: { type: string } }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [configuration, provenance, data]
+                properties:
+                  configuration: { $ref: "#/components/schemas/ExportRequest" }
+                  provenance: { type: object }
+                  data: { type: object }
+            text/csv:
+              schema: { type: string }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/OriginNotAllowed" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "413": { description: Request body exceeds 4096 bytes. }
+        "414": { $ref: "#/components/responses/RequestURITooLong" }
+        "422": { description: Per-book counts are unavailable for the term. }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "503": { $ref: "#/components/responses/ArtifactUnavailable" }
   /healthz:
     get:
       summary: Check API process health
@@ -1410,6 +1531,44 @@ paths:
         "503": { $ref: "#/components/responses/ArtifactUnavailable" }
 components:
   schemas:
+    WordAuthor:
+      type: object
+      required: [id, name, count, books_sampled, books_containing, eligible_tokens, per_million]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        count: { type: integer }
+        books_sampled: { type: integer }
+        books_containing: { type: integer }
+        eligible_tokens: { type: integer }
+        per_million: { type: number }
+    ExportRequest:
+      type: object
+      additionalProperties: false
+      required: [kind, format]
+      properties:
+        kind: { type: string, enum: [frequency, contexts, authors, comparison] }
+        format: { type: string, enum: [json, csv] }
+        word: { type: string, minLength: 1, maxLength: 80, description: Required except for comparison. }
+        words:
+          type: array
+          minItems: 2
+          maxItems: 4
+          items: { type: string, minLength: 1, maxLength: 100 }
+          description: Required for comparison only.
+        period: { type: string, description: Optional observed starter period. }
+        limit: { type: integer, minimum: 1, maximum: 100, description: Contexts and authors only. }
+        offset: { type: integer, minimum: 0, maximum: 10000, description: Contexts and authors only. }
+        context: { type: integer, minimum: 20, maximum: 160, description: Contexts only. }
+      oneOf:
+        - required: [word]
+          properties:
+            kind: { enum: [frequency, contexts, authors] }
+          not: { required: [words] }
+        - required: [words]
+          properties:
+            kind: { const: comparison }
+          not: { required: [word] }
     Health:
       type: object
       properties: { status: { const: ok } }

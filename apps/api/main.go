@@ -489,7 +489,7 @@ func apiMiddleware(next http.Handler, cors corsPolicy, limiter *apiRateLimiter) 
 				errorJSON(w, http.StatusForbidden, "origin is not allowed by API CORS configuration")
 				return
 			}
-			w.Header().Set("Access-Control-Allow-Methods", "GET, OPTIONS")
+			w.Header().Set("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
 			w.Header().Set("Access-Control-Allow-Headers", "Accept, Content-Type")
 			w.Header().Set("Access-Control-Max-Age", "600")
 			w.WriteHeader(http.StatusNoContent)
@@ -570,7 +570,7 @@ func cacheResponses(app *App, next http.Handler) http.Handler {
 			status = http.StatusOK
 		}
 		body := capture.body.Bytes()
-		cacheable := r.Method == http.MethodGet && r.URL.Path != "/healthz" && status == http.StatusOK &&
+		cacheable := r.Method == http.MethodGet && r.URL.Path != "/healthz" && r.URL.Path != "/api/v1/health" && status == http.StatusOK &&
 			strings.HasPrefix(capture.header.Get("Content-Type"), "application/json") && len(body) <= 2*1024*1024
 		if cacheable {
 			fingerprint := ""
@@ -2978,6 +2978,7 @@ func run() error {
 	}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", app.health)
+	registerRemainingRoutes(mux, app)
 	mux.HandleFunc("GET /api/v1/corpus", app.corpusSummary)
 	mux.HandleFunc("GET /api/v1/corpus/periods", app.corpusPeriods)
 	mux.HandleFunc("GET /api/v1/corpus/coverage", app.corpusCoverage)
