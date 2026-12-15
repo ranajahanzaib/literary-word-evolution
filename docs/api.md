@@ -152,3 +152,15 @@ words were observed. Other links are unclassified. Contextual groups are
 connected components of positive collocation links. These descriptive
 categories do not establish semantic change. The response includes source
 excerpts for current collocations and group and association history.
+
+## Word Observatory
+
+`GET /api/word-observatory?word=love` returns per-period counts, eligible-token
+rates, book prevalence, and catalog-author attribution for an indexed unigram
+in the starter sample. Co-authored books contribute to each listed author.
+The response includes the dataset fingerprint and sample limitations.
+
+The `/word/[word]` workspace accepts `period` and `tab` query parameters.
+Its semantic and contextual views use the corresponding local artifacts and
+report unavailable data when a word lacks support. Source passages come from
+the concordance index.

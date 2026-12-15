@@ -77,7 +77,7 @@ export default async function ExplorePage({
     {
       title: "Word observatory",
       description: "Inspect frequency, period support, and source evidence for the selected word.",
-      href: analysis ? `/?${wordParams}` : "/",
+      href: analysis ? `/word/${encodeURIComponent(word)}${period ? `?period=${encodeURIComponent(period)}` : ""}` : "/word/love",
       icon: ChartNoAxesCombined,
     },
     {

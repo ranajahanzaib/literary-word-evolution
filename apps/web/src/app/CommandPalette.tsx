@@ -41,8 +41,8 @@ const routes: PaletteItem[] = [
   {
     kind: "route",
     label: "Word observatory",
-    detail: "Explore frequency and context",
-    href: "/",
+    detail: "Explore the word workspace",
+    href: "/word/love",
   },
   {
     kind: "route",
