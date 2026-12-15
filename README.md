@@ -141,6 +141,8 @@ Run `make train-sample` to train period-specific embeddings, then `make semantic
 
 The Go API contract is in [apps/api/openapi.yaml](apps/api/openapi.yaml), with usage and formula notes in [docs/api.md](docs/api.md). [docs/implementation-status.md](docs/implementation-status.md) summarizes supported features and current limitations.
 
+Use the [pipeline configuration guide](docs/pipeline-config.md) for versioned starter and full-corpus presets.
+
 For a containerized app and API using prebuilt local artifacts, follow [the deployment guide](docs/deployment.md). Compose keeps the dataset on the host and mounts it read-only into both services; it does not download the corpus or train models at startup.
 
 ## Data Rights

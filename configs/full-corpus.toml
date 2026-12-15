@@ -1,0 +1,7 @@
+version = 1
+description = "Ingest PG-19 and build full-corpus statistics, concordance, and the embedding profile."
+targets = ["data-full"]
+
+[variables]
+FULL_STATISTICS_ARGS = "--batch-books 4 --sqlite-cache-mb 512 --period-width-years 100 --year-from 1400 --year-to 1919"
+FULL_CONCORDANCE_ARGS = "--sqlite-cache-mb 512"

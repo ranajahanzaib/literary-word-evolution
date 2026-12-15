@@ -131,3 +131,12 @@ lint:
 
 build:
 	pnpm build
+
+# Run a trusted, versioned pipeline preset. Override PIPELINE_CONFIG to select another.
+PIPELINE_CONFIG ?= configs/starter.toml
+.PHONY: pipeline pipeline-check
+pipeline:
+	python3 scripts/run_pipeline.py "$(PIPELINE_CONFIG)"
+
+pipeline-check:
+	python3 scripts/run_pipeline.py "$(PIPELINE_CONFIG)" --dry-run
