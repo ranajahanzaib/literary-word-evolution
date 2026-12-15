@@ -17,3 +17,7 @@ The PG-19 repository code and metadata are distributed under the [Apache License
 ## External corpora
 
 No other corpus is mixed into the initial profile. Corpus integrations record each source's version, date convention, sampling frame, and denominator separately.
+
+See [External corpus adapters](external-corpus-adapters.md) for the optional
+source contracts, provenance requirements, and rules for keeping denominators
+separate.
