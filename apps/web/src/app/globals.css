@@ -10053,3 +10053,78 @@ html[data-theme="dark"] .app-shell .nav-item {
   padding-left: 10px;
   overflow-wrap: anywhere;
 }
+
+.composition-density-scroll {
+  overflow-x: auto;
+  padding-bottom: 22px;
+}
+.composition-density {
+  display: flex;
+  align-items: stretch;
+  gap: 4px;
+  height: 155px;
+  min-width: 620px;
+  border-bottom: 1px solid var(--line);
+}
+.composition-density > div {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: flex-end;
+  min-width: 0;
+}
+.composition-density i,
+.composition-bars i {
+  display: block;
+  width: 100%;
+  background: #648b83;
+  border-radius: 2px 2px 0 0;
+}
+.composition-density small {
+  position: absolute;
+  top: 100%;
+  padding-top: 5px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.composition-details {
+  margin: 12px 0;
+  font-size: 14px;
+}
+.composition-details summary {
+  cursor: pointer;
+  color: var(--rust);
+}
+.composition-bars > div {
+  display: grid;
+  grid-template-columns: minmax(100px, 1fr) minmax(60px, 1fr) 35px;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 0;
+  font-size: 14px;
+}
+.composition-bars > div > span:has(i) {
+  background: var(--line);
+  height: 8px;
+  border-radius: 3px;
+}
+.composition-bars i {
+  height: 100%;
+}
+.composition-matrix td {
+  text-align: center;
+}
+.composition-status {
+  display: inline-block;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 3px 7px;
+  font-size: 13px;
+}
+.composition-status.meets {
+  background: #648b8330;
+}
+.composition-reasons {
+  font-size: 14px;
+  line-height: 1.6;
+}
