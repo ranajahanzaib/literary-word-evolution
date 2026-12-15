@@ -1,0 +1,8 @@
+version = 1
+description = "Build the full corpus and train embeddings with resumable checkpoints."
+targets = ["train-full"]
+
+[variables]
+FULL_STATISTICS_ARGS = "--batch-books 4 --sqlite-cache-mb 512 --period-width-years 100 --year-from 1400 --year-to 1919"
+FULL_CONCORDANCE_ARGS = "--sqlite-cache-mb 512"
+FULL_TRAINING_ARGS = "--period-strategy adaptive --minimum-period-books 3 --minimum-period-tokens 150000 --dimensions 100 --epochs 3 --workers 1 --max-vocab-size 1000000 --resume"

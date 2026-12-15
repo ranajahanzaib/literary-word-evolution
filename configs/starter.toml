@@ -1,0 +1,6 @@
+version = 1
+description = "Build the starter corpus, train embeddings, and compute semantic and distributional outputs."
+targets = ["data-sample", "train-sample", "semantic-sample", "distributional-sample"]
+
+[variables]
+STARTER_ARGS = "--sample-per-century 5 --period-width-years 100"

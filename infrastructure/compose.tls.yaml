@@ -1,0 +1,23 @@
+services:
+  proxy:
+    image: caddy:2.10-alpine
+    environment:
+      LEXICON_PUBLIC_HOST: ${LEXICON_PUBLIC_HOST:?Set LEXICON_PUBLIC_HOST to the public DNS name}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./infrastructure/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      web:
+        condition: service_healthy
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  caddy_data:
+  caddy_config:
