@@ -757,6 +757,9 @@ export default function Home({
               <span className="evidence-tag">
                 <span className="tiny-check">✓</span> EVIDENCE LINKED
               </span>
+              <Link className="text-button" href={`/word/${encodeURIComponent(word)}${period ? `?period=${encodeURIComponent(period)}` : ""}`}>
+                Open word workspace <ArrowUpRight size={15} />
+              </Link>
               <button className="text-button" onClick={exportCsv}>
                 <Download size={15} /> Export data
               </button>

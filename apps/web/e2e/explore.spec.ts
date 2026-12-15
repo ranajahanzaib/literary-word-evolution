@@ -11,7 +11,7 @@ test("guided exploration shares word and period selections with research views",
   await expect(page).toHaveURL(/word=king&period=1500s/);
   await expect(page.getByRole("heading", { name: "king in the record" })).toBeVisible();
   await expect(page.getByRole("link", { name: /Word observatory/ })).toHaveAttribute(
-    "href", "/?word=king&period=1500s",
+    "href", "/word/king?period=1500s",
   );
   await expect(page.getByRole("link", { name: /Concordance explorer/ })).toHaveAttribute(
     "href", "/concordance?q=king&period=1500s",
