@@ -68,3 +68,38 @@ The comparison laboratory also requests `GET /api/collocations?word=...&period=.
 `GET /api/book-frequency-distribution?word=...&compare=...&from=...&to=...` returns per-book case-folded counts and rates per million eligible book tokens for two to five words across the selected period range. It reads the starter's document-count vectors and omits book text. The response is bounded to profiles of at most 500 books. The comparison UI fits descriptive kernel density ridges only when a period has at least five sampled books; smaller bins retain their empirical book observations without a fitted density. These are within-sample distributions, not confidence intervals.
 
 `GET /api/collocations?word=...&window=4&limit=12&period=...` computes sentence-window associations for one word from the local sampled source texts. `window` accepts 1–20 tokens and `limit` accepts 1–50 associations. Omitting `period` requests each represented century; specifying it restricts the scan to one represented period. Results include sentence support, normalized PMI, book support, and source sentences. The Semantic Atlas uses this route for its collocation-based contextual timeline when clusters are unavailable. Gaps indicate a context did not rank in the returned top 30 or fell below the two-sentence threshold; they are not zero-frequency observations. The request can be cancelled by the browser when its target changes.
+
+## Word contexts, authors, and exports
+
+`GET /api/v1/health` reports process liveness, like `/healthz`. It does not
+require a built corpus.
+
+`GET /api/v1/words/{word}/contexts` uses the starter concordance index and
+returns source URLs, passage IDs, and original byte offsets. Optional query
+parameters are `period`, `context` (20–160 characters), `limit` (1–100), and
+`offset` (0–10000). Words and phrases are limited to 80 bytes.
+
+`GET /api/v1/words/{word}/authors` ranks cataloged authors by observed term
+count. It accepts `period`, `limit`, and `offset` with the same pagination
+bounds. Rates use all sampled tokens attributed to each author in the selected
+period. Coauthored books contribute to each listed author. Per-book counts
+must be available for the term, and catalog metadata must be present.
+
+`POST /api/v1/exports` returns a downloadable response without writing files
+on the server. Provide `kind` as `frequency`, `contexts`, `authors`, or
+`comparison` and `format` as `json` or `csv`. Supply `word` for a single-term
+export or `words` with two to four distinct terms for comparison. An optional
+`period` selects one observed period. Context and author exports accept
+`limit` and `offset`, and context exports also accept `context`. Requests
+are limited to 4096 bytes.
+
+```sh
+curl -X POST http://127.0.0.1:8080/api/v1/exports \
+  -H 'Content-Type: application/json' \
+  -d '{"kind":"contexts","format":"json","word":"love","period":"1800s","limit":10}'
+```
+
+JSON includes the request configuration, dataset provenance, and selected
+data. CSV includes a provenance record and data records, with the configuration
+and provenance repeated on each row. These exports describe lexical observations
+and do not include model or alignment results.

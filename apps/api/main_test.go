@@ -213,7 +213,7 @@ func TestAPIMiddlewareEnforcesCORSAllowlistAndPreflight(t *testing.T) {
 	preflight.Header.Set("Access-Control-Request-Method", "GET")
 	preflightResponse := httptest.NewRecorder()
 	handler.ServeHTTP(preflightResponse, preflight)
-	if preflightResponse.Code != http.StatusNoContent || preflightResponse.Header().Get("Access-Control-Allow-Methods") != "GET, OPTIONS" {
+	if preflightResponse.Code != http.StatusNoContent || preflightResponse.Header().Get("Access-Control-Allow-Methods") != "GET, POST, OPTIONS" {
 		t.Fatalf("CORS preflight failed: status=%d headers=%v", preflightResponse.Code, preflightResponse.Header())
 	}
 	disallowed := httptest.NewRequest(http.MethodGet, "/api/v1/corpus", nil)
