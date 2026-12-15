@@ -135,3 +135,20 @@ eligible books, excluded records by reason, and processing errors. Partial
 profiles remain labeled incomplete. Without a matching manifest, statistics
 are unavailable. The statistics fingerprint is separate from the starter
 fingerprint.
+
+## Historical semantic chord
+
+`GET /api/semantic-chord?word=love&period=1900-1999&topK=10` combines
+model-neighbor Jaccard overlap with source-backed collocations. `topK` accepts
+5, 10, or 15. Historical neighbor candidates with indexed trajectories are
+preferred, then ranked by supported co-occurrence counts with the target and
+summed reciprocal neighbor rank. The node set remains fixed when the period changes.
+
+Collocations use a four-token window within a sentence, with at least two
+co-occurrence sentences. Scores are normalized PMI over sentences. Persistent
+links meet the support threshold in consecutive periods. Emerging links meet it
+in the current period after falling below it in the previous period, where both
+words were observed. Other links are unclassified. Contextual groups are
+connected components of positive collocation links. These descriptive
+categories do not establish semantic change. The response includes source
+excerpts for current collocations and group and association history.

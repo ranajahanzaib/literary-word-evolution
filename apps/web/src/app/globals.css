@@ -10128,3 +10128,97 @@ html[data-theme="dark"] .app-shell .nav-item {
   font-size: 14px;
   line-height: 1.6;
 }
+
+.chord-controls {
+  flex-wrap: wrap;
+}
+.chord-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(210px, 1fr);
+  align-items: start;
+  gap: 16px;
+}
+.chord-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  font-size: 14px;
+  color: var(--muted);
+}
+.chord-legend span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.chord-legend i {
+  width: 16px;
+  height: 3px;
+  background: #b84e35;
+}
+.chord-legend i.collocation {
+  background: #648b83;
+}
+.chord-edge {
+  cursor: pointer;
+  outline: none;
+}
+.chord-edge line {
+  stroke: #b84e35;
+  stroke-linecap: round;
+}
+.chord-edge.collocation line {
+  stroke: #648b83;
+}
+.chord-edge .chord-hit {
+  stroke: transparent;
+}
+.chord-edge:hover line:not(.chord-hit),
+.chord-edge:focus-visible line:not(.chord-hit) {
+  stroke: var(--rust);
+}
+.chord-leader {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+.chord-inspector,
+.chord-groups {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 14px;
+  margin: 10px 0;
+  min-width: 0;
+}
+.chord-inspector h4,
+.chord-groups h4 {
+  margin: 0 0 10px;
+  font: 19px var(--serif);
+}
+.chord-inspector h5 {
+  margin: 12px 0 5px;
+  font: 18px var(--serif);
+}
+.chord-inspector p,
+.chord-inspector li,
+.chord-groups p {
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+.chord-inspector button,
+.chord-inspector summary,
+.chord-groups button,
+.chord-panel .drift-table button {
+  cursor: pointer;
+  color: var(--rust);
+}
+.chord-inspector blockquote {
+  margin: 10px 0;
+  padding-left: 10px;
+  border-left: 2px solid var(--line);
+  overflow-wrap: anywhere;
+}
+@media (max-width: 850px) {
+  .chord-workspace {
+    grid-template-columns: 1fr;
+  }
+}
