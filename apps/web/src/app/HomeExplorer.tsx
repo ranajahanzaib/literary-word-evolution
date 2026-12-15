@@ -26,7 +26,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
   getBookmarkedWordsSnapshot,
   getEmptyArraySnapshot,
@@ -283,6 +283,7 @@ export default function Home({
   const [compareWord, setCompareWord] = useState(initialCompare);
   const [period, setPeriod] = useState(initialPeriod);
   const [menuOpen, setMenuOpen] = useState(false);
+  const initialRequest = useRef<AbortController | null>(null);
   const savedWordsSnapshot = useSyncExternalStore(
     subscribePreferences,
     getBookmarkedWordsSnapshot,
@@ -307,15 +308,18 @@ export default function Home({
   const [collocationError, setCollocationError] = useState("");
 
   useEffect(() => {
+    const controller = new AbortController();
+    initialRequest.current = controller;
     const params = new URLSearchParams({ word: initialWord });
     if (initialCompare) params.set("compare", initialCompare);
-    fetch(`/api/atlas?${params}`)
+    fetch(`/api/atlas?${params}`, { signal: controller.signal })
       .then(async (r) => {
         const body = await r.json();
         if (!r.ok) throw new Error(body.error);
         return body as Atlas;
       })
       .then((body) => {
+        if (controller.signal.aborted) return;
         setData(body);
         setWord(
           body.analyses[initialWord]
@@ -324,7 +328,10 @@ export default function Home({
         );
         if (!body.analyses[initialCompare]) setCompareWord("");
       })
-      .catch((e: Error) => setError(e.message));
+      .catch((e: Error) => {
+        if (!controller.signal.aborted) setError(e.message);
+      });
+    return () => controller.abort();
   }, [initialWord, initialCompare]);
   const analysis = data?.analyses[word];
   const comparison = compareWord ? data?.analyses[compareWord] : undefined;
@@ -407,6 +414,8 @@ export default function Home({
       );
       return;
     }
+    // An earlier page load must not replace a successfully selected word.
+    initialRequest.current?.abort();
     recordRecentSearch(normalized);
     setData(result);
     setError("");
@@ -432,6 +441,7 @@ export default function Home({
       );
       return;
     }
+    initialRequest.current?.abort();
     setData(result);
     setCompareWord(normalized);
     setCompareQuery("");
