@@ -103,3 +103,20 @@ JSON includes the request configuration, dataset provenance, and selected
 data. CSV includes a provenance record and data records, with the configuration
 and provenance repeated on each row. These exports describe lexical observations
 and do not include model or alignment results.
+
+## Author comparison
+
+`GET /api/author-comparison` accepts one to four distinct `author` catalog IDs
+(repeat the parameter), a single indexed `word`, and an optional sample
+`period` such as `1500s`. Optional `window` (1–20, default 4) and `limit`
+(1–50, default 12) control the token distance and number of collocations.
+
+The response reports counts and rates per million eligible tokens for each
+author. Collocations are ranked by sentence-level normalized PMI within the
+author's books, requiring at least two co-occurrence sentences. Each entry
+includes source evidence. When multiple authors are selected, the response
+also gives a smoothed log₂ sentence-rate ratio against the other selected
+authors pooled together. Co-authored books contribute fully to each listed
+author, so these comparisons can overlap. Rates adjust for volume and do not
+control for genre, publication period, or sample selection. Source texts are
+verified against the sample checksums before analysis.

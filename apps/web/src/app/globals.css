@@ -9968,3 +9968,88 @@ html[data-theme="dark"] .app-shell .nav-item {
     grid-column: 3;
   }
 }
+
+.author-analysis {
+  margin: 20px 0;
+  padding: 20px;
+}
+.author-analysis-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+  margin: 18px 0;
+}
+.author-analysis-form label {
+  display: grid;
+  gap: 6px;
+  font-size: 14px;
+  color: var(--muted);
+}
+.author-analysis-form input,
+.author-analysis-form select,
+.author-analysis-form button {
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  padding: 8px 12px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+}
+.author-analysis-form button {
+  cursor: pointer;
+  color: var(--rust);
+}
+.author-analysis-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  gap: 12px;
+}
+.author-analysis-column {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 14px;
+}
+.author-analysis-column h3 {
+  font: 19px/1.3 var(--serif);
+  margin: 0 0 12px;
+}
+.author-analysis-column > strong,
+.author-analysis-column > span {
+  display: block;
+}
+.author-analysis-column > strong {
+  font: 26px var(--serif);
+}
+.author-analysis-column p,
+.author-analysis-column small,
+.author-analysis-column > span {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.author-collocation-list {
+  padding: 0;
+  list-style: none;
+}
+.author-collocation-list li {
+  border-top: 1px solid var(--line);
+  padding: 10px 0;
+}
+.author-collocation-list li > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.author-collocation-list summary {
+  cursor: pointer;
+  color: var(--rust);
+  font-size: 14px;
+}
+.author-collocation-list blockquote {
+  margin: 8px 0;
+  border-left: 2px solid var(--line);
+  padding-left: 10px;
+  overflow-wrap: anywhere;
+}
