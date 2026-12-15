@@ -8,6 +8,7 @@ import {
   Check,
   ChevronDown,
   CircleHelp,
+  Compass,
   Download,
   ExternalLink,
   Globe2,
@@ -383,7 +384,9 @@ export default function Home({
     const params = new URLSearchParams({ word: nextWord });
     if (nextCompare) params.set("compare", nextCompare);
     if (nextPeriod) params.set("period", nextPeriod);
-    router.replace(`/?${params}`, { scroll: false });
+    // The selected data is already loaded in this component. Keep the URL
+    // shareable without starting a second server navigation.
+    window.history.replaceState(null, "", `/?${params}`);
   };
   const selectPeriod = (value: string) => {
     setPeriod(value);
@@ -534,6 +537,10 @@ export default function Home({
         </a>
         <div className="nav-label">WORKSPACE</div>
         <nav className="nav-list" aria-label="Research sections">
+          <Link className="nav-item" href="/explore">
+            <Compass size={17} />
+            <span>Guided exploration</span>
+          </Link>
           <a className="nav-item active" href="#observatory">
             <Waypoints size={17} />
             <span>Word observatory</span>

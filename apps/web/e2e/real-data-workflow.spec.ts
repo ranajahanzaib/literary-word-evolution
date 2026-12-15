@@ -43,6 +43,7 @@ test("search, inspect source evidence and a semantic neighbor, compare periods, 
   ).toBeVisible();
   const overLimit = await request.get(
     "/api/atlas?word=king&compare=love&compare=nature&compare=light&compare=river&compare=moon",
+    { maxRetries: 3 },
   );
   expect(overLimit.status()).toBe(400);
 
@@ -53,7 +54,11 @@ test("search, inspect source evidence and a semantic neighbor, compare periods, 
   await expect(
     page.getByRole("heading", { name: "Frequency and context for king" }),
   ).toBeVisible();
+  await expect(page).toHaveURL(/word=king/);
   await page.getByRole("button", { name: "Bookmark current word" }).click();
+  await expect.poll(() =>
+    page.evaluate(() => localStorage.getItem("lexicon-atlas-bookmarked-words")),
+  ).toBe('["king"]');
   await expect(
     page.getByRole("button", { name: "Remove bookmark for current word" }),
   ).toBeVisible();
@@ -92,6 +97,7 @@ test("search, inspect source evidence and a semantic neighbor, compare periods, 
   ).toHaveAttribute("href", /gutenberg\.org\/ebooks\//);
   const prefixResponse = await request.get(
     "/api/concordance?q=nat&mode=prefix&context=20&year_from=1500&year_to=1599",
+    { maxRetries: 3 },
   );
   expect(prefixResponse.ok()).toBeTruthy();
   const prefixBody = (await prefixResponse.json()) as {
@@ -371,7 +377,7 @@ test("search, inspect source evidence and a semantic neighbor, compare periods, 
         ?.eligible_tokens,
     ).toBeGreaterThan(0);
 
-    const semanticResponse = await request.get("/api/semantic");
+    const semanticResponse = await request.get("/api/semantic", { maxRetries: 3 });
     expect(semanticResponse.ok()).toBeTruthy();
     const semantic = (await semanticResponse.json()) as Semantic;
     const candidates =
@@ -384,6 +390,7 @@ test("search, inspect source evidence and a semantic neighbor, compare periods, 
       if (candidate.word === semantic.word) continue;
       const response = await request.get(
         `/api/semantic?word=${encodeURIComponent(candidate.word)}`,
+        { maxRetries: 3 },
       );
       if (response.ok()) {
         supportedNeighbor = candidate.word;
@@ -471,6 +478,7 @@ test("search, inspect source evidence and a semantic neighbor, compare periods, 
 
     const vocabularyResponse = await request.get(
       "/api/vocabulary?view=newly-observed&from=1500s&to=1900s&min_frequency=1&min_prevalence=1",
+      { maxRetries: 3 },
     );
     expect(vocabularyResponse.ok()).toBeTruthy();
     const vocabulary = (await vocabularyResponse.json()) as {
@@ -502,16 +510,13 @@ test("search, inspect source evidence and a semantic neighbor, compare periods, 
     await expect(page.locator(".vocab-distinctive-note").first()).toBeVisible();
     await page.getByLabel("Minimum books").fill("2");
     await page.getByRole("button", { name: "Apply filters" }).click();
-    await expect(page.getByRole("status")).toBeHidden();
-    const prevalenceLabels = await page
-      .locator(".vocab-main > p")
-      .allTextContents();
-    expect(prevalenceLabels.length).toBeGreaterThan(0);
-    expect(
-      prevalenceLabels.every(
+    await expect(page).toHaveURL(/min_prevalence=2/);
+    await expect.poll(async () => {
+      const labels = await page.locator(".vocab-main > p").allTextContents();
+      return labels.length > 0 && labels.every(
         (label) => Number(label.match(/(\d+) books?/)?.[1] ?? 0) >= 2,
-      ),
-    ).toBeTruthy();
+      );
+    }).toBeTruthy();
     const vocabularyCsvEvent = page.waitForEvent("download");
     await page.getByRole("button", { name: "Export CSV" }).click();
     const vocabularyCsvDownload = await vocabularyCsvEvent;

@@ -34,6 +34,12 @@ type PaletteItem = {
 const routes: PaletteItem[] = [
   {
     kind: "route",
+    label: "Guided exploration",
+    detail: "Explore words and corpus periods",
+    href: "/explore",
+  },
+  {
+    kind: "route",
     label: "Word observatory",
     detail: "Explore frequency and context",
     href: "/",
