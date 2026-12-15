@@ -8,6 +8,7 @@ import {
   Check,
   ChevronDown,
   CircleHelp,
+  Compass,
   Download,
   ExternalLink,
   Globe2,
@@ -534,6 +535,10 @@ export default function Home({
         </a>
         <div className="nav-label">WORKSPACE</div>
         <nav className="nav-list" aria-label="Research sections">
+          <Link className="nav-item" href="/explore">
+            <Compass size={17} />
+            <span>Guided exploration</span>
+          </Link>
           <a className="nav-item active" href="#observatory">
             <Waypoints size={17} />
             <span>Word observatory</span>
