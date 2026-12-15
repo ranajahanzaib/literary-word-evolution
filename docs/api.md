@@ -120,3 +120,18 @@ authors pooled together. Co-authored books contribute fully to each listed
 author, so these comparisons can overlap. Rates adjust for volume and do not
 control for genre, publication period, or sample selection. Source texts are
 verified against the sample checksums before analysis.
+
+## Corpus composition
+
+`GET /api/corpus-composition` returns decade publication counts, century
+coverage and metadata completeness, catalog author and language distributions,
+and training support for the active starter sample. Co-authored and
+multilingual books can appear in multiple distribution rows. Training
+thresholds and actual trained periods come from the matching training manifest.
+
+When a statistics manifest matches the starter's source metadata checksum, the
+response also reports its profile, completeness, analysis years, imported and
+eligible books, excluded records by reason, and processing errors. Partial
+profiles remain labeled incomplete. Without a matching manifest, statistics
+are unavailable. The statistics fingerprint is separate from the starter
+fingerprint.

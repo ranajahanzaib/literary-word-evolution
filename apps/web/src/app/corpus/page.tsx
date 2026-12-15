@@ -1,5 +1,6 @@
 "use client";
 
+import CorpusComposition from "./CorpusComposition";
 import { ArrowLeft, ArrowRight, ExternalLink, Globe2 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
@@ -484,8 +485,8 @@ export default function CorpusPage() {
               <p className="corpus-caveat-inline">
                 A metadata ID without a local text file means its text is not
                 present in this checkout; it is not counted as excluded from
-                PG-19. Full-corpus download, token eligibility, and exclusion
-                auditing have not been completed.
+                PG-19. Wider statistics and their exclusions are reported
+                separately in the corpus audit below when available.
               </p>
             </section>
 
@@ -804,10 +805,7 @@ export default function CorpusPage() {
                   Small tiles may omit labels; the table provides exact values.
                 </span>
               </div>
-              <p className="corpus-caveat-inline">
-                The 1400s period contains only two sampled books; each can
-                strongly influence that period&apos;s observed vocabulary.
-              </p>
+
             </section>
 
             <div className="corpus-viz-grid">
@@ -983,39 +981,6 @@ export default function CorpusPage() {
                   {metadataSummary(profile.language_metadata)}{" "}
                   <Link href="/authors">Explore author profiles</Link>.
                 </p>
-                {typeof profile.author_metadata !== "string" &&
-                  typeof profile.language_metadata !== "string" && (
-                    <div className="corpus-catalog-summary">
-                      <div>
-                        <h3>Most represented catalog authors</h3>
-                        <ul>
-                          {profile.author_metadata.distribution
-                            .slice(0, 6)
-                            .map((author) => (
-                              <li key={author.id}>
-                                <Link href={`/authors/${author.id}`}>
-                                  {author.name}
-                                </Link>
-                                <span>{author.book_count} books</span>
-                              </li>
-                            ))}
-                        </ul>
-                      </div>
-                      <div>
-                        <h3>Catalog language codes</h3>
-                        <ul>
-                          {profile.language_metadata.distribution.map(
-                            (item) => (
-                              <li key={item.language}>
-                                <span>{item.language}</span>
-                                <span>{item.book_count} books</span>
-                              </li>
-                            ),
-                          )}
-                        </ul>
-                      </div>
-                    </div>
-                  )}
               </section>
               <section
                 className="corpus-evidence-section"
@@ -1134,6 +1099,8 @@ export default function CorpusPage() {
               )}
             </section>
 
+            <CorpusComposition />
+
             <section className="corpus-books">
               <div className="archive-controls">
                 <span>{books.length} SOURCE BOOKS</span>
@@ -1182,10 +1149,9 @@ export default function CorpusPage() {
               </div>
             </aside>
             <p className="archive-caution">
-              This profile reports only the selected PG-19 sample. Full-corpus
-              imported, eligible, and excluded counts remain unavailable until
-              complete intake and processing. Near-duplicate results are not
-              implemented. Catalog authors and languages describe only editions
+              The charts above describe the selected PG-19 sample. Wider
+              statistics are reported separately when a matching manifest is
+              available. Near-duplicate results are not implemented. Catalog authors and languages describe only editions
               represented in this starter sample. The sample is not
               representative of historical English usage; source-reported
               publication years may differ from composition dates.
