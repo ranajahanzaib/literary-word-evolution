@@ -43,6 +43,7 @@ test("search, inspect source evidence and a semantic neighbor, compare periods, 
   ).toBeVisible();
   const overLimit = await request.get(
     "/api/atlas?word=king&compare=love&compare=nature&compare=light&compare=river&compare=moon",
+    { maxRetries: 3 },
   );
   expect(overLimit.status()).toBe(400);
 
@@ -96,6 +97,7 @@ test("search, inspect source evidence and a semantic neighbor, compare periods, 
   ).toHaveAttribute("href", /gutenberg\.org\/ebooks\//);
   const prefixResponse = await request.get(
     "/api/concordance?q=nat&mode=prefix&context=20&year_from=1500&year_to=1599",
+    { maxRetries: 3 },
   );
   expect(prefixResponse.ok()).toBeTruthy();
   const prefixBody = (await prefixResponse.json()) as {
@@ -375,7 +377,7 @@ test("search, inspect source evidence and a semantic neighbor, compare periods, 
         ?.eligible_tokens,
     ).toBeGreaterThan(0);
 
-    const semanticResponse = await request.get("/api/semantic");
+    const semanticResponse = await request.get("/api/semantic", { maxRetries: 3 });
     expect(semanticResponse.ok()).toBeTruthy();
     const semantic = (await semanticResponse.json()) as Semantic;
     const candidates =
@@ -388,6 +390,7 @@ test("search, inspect source evidence and a semantic neighbor, compare periods, 
       if (candidate.word === semantic.word) continue;
       const response = await request.get(
         `/api/semantic?word=${encodeURIComponent(candidate.word)}`,
+        { maxRetries: 3 },
       );
       if (response.ok()) {
         supportedNeighbor = candidate.word;
@@ -475,6 +478,7 @@ test("search, inspect source evidence and a semantic neighbor, compare periods, 
 
     const vocabularyResponse = await request.get(
       "/api/vocabulary?view=newly-observed&from=1500s&to=1900s&min_frequency=1&min_prevalence=1",
+      { maxRetries: 3 },
     );
     expect(vocabularyResponse.ok()).toBeTruthy();
     const vocabulary = (await vocabularyResponse.json()) as {
