@@ -243,8 +243,8 @@ export function authorDetail(data: StarterData, authorId: string) {
       "Smoothed log-odds z-score with a 1,000-token Dirichlet prior strength; terms need at least five occurrences across at least two sampled books. Shared-author books are fully counted for each listed author.",
     shared_authors: sharedAuthors,
     collocations: {
-      status: "unavailable",
-      note: "Author-stratified collocation artifacts have not been built.",
+      status: "on-demand",
+      note: "Use the author comparison endpoint for source-backed collocations.",
     },
   };
 }

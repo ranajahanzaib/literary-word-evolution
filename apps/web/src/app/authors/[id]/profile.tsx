@@ -1,5 +1,6 @@
 "use client";
 
+import AuthorComparison from "../AuthorComparison";
 import { ArrowLeft, ArrowRight, ExternalLink } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -243,16 +244,14 @@ export default function AuthorProfile({ id }: { id: string }) {
                   ))}
                 </div>
               </section>
-              <section className="author-panel">
-                <div className="authors-section-title">
-                  <div>
-                    <span>COLLOCATIONS</span>
-                    <h2>Contextual phrases</h2>
-                  </div>
-                </div>
-                <p className="author-section-note">{data?.collocations.note}</p>
-              </section>
             </div>
+            <AuthorComparison
+              authors={[author]}
+              periods={author.publication_distribution.map((entry) => entry.period)}
+            />
+            <p className="authors-method">
+              <Link href={`/authors?compare=${author.id}`}>Compare this author with others</Link>
+            </p>
             <section className="author-panel author-books-panel">
               <div className="authors-section-title">
                 <div>

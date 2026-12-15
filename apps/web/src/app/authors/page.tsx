@@ -1,5 +1,6 @@
 "use client";
 
+import AuthorComparison from "./AuthorComparison";
 import { ArrowLeft, ArrowRight, Search, Users } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
@@ -173,6 +174,12 @@ export default function AuthorsPage() {
               ))}
             </div>
           </section>
+        )}
+        {comparison.length > 1 && (
+          <AuthorComparison
+            authors={comparison}
+            periods={comparison.flatMap((author) => author.publication_distribution.map((entry) => entry.period))}
+          />
         )}
         <section className="authors-grid" aria-label="Author profiles">
           {visible.map((author) => (
