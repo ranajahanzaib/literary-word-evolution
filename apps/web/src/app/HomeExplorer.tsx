@@ -384,7 +384,9 @@ export default function Home({
     const params = new URLSearchParams({ word: nextWord });
     if (nextCompare) params.set("compare", nextCompare);
     if (nextPeriod) params.set("period", nextPeriod);
-    router.replace(`/?${params}`, { scroll: false });
+    // The selected data is already loaded in this component. Keep the URL
+    // shareable without starting a second server navigation.
+    window.history.replaceState(null, "", `/?${params}`);
   };
   const selectPeriod = (value: string) => {
     setPeriod(value);

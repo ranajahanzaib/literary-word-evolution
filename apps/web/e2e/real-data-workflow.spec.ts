@@ -53,7 +53,11 @@ test("search, inspect source evidence and a semantic neighbor, compare periods, 
   await expect(
     page.getByRole("heading", { name: "Frequency and context for king" }),
   ).toBeVisible();
+  await expect(page).toHaveURL(/word=king/);
   await page.getByRole("button", { name: "Bookmark current word" }).click();
+  await expect.poll(() =>
+    page.evaluate(() => localStorage.getItem("lexicon-atlas-bookmarked-words")),
+  ).toBe('["king"]');
   await expect(
     page.getByRole("button", { name: "Remove bookmark for current word" }),
   ).toBeVisible();
@@ -502,16 +506,13 @@ test("search, inspect source evidence and a semantic neighbor, compare periods, 
     await expect(page.locator(".vocab-distinctive-note").first()).toBeVisible();
     await page.getByLabel("Minimum books").fill("2");
     await page.getByRole("button", { name: "Apply filters" }).click();
-    await expect(page.getByRole("status")).toBeHidden();
-    const prevalenceLabels = await page
-      .locator(".vocab-main > p")
-      .allTextContents();
-    expect(prevalenceLabels.length).toBeGreaterThan(0);
-    expect(
-      prevalenceLabels.every(
+    await expect(page).toHaveURL(/min_prevalence=2/);
+    await expect.poll(async () => {
+      const labels = await page.locator(".vocab-main > p").allTextContents();
+      return labels.length > 0 && labels.every(
         (label) => Number(label.match(/(\d+) books?/)?.[1] ?? 0) >= 2,
-      ),
-    ).toBeTruthy();
+      );
+    }).toBeTruthy();
     const vocabularyCsvEvent = page.waitForEvent("download");
     await page.getByRole("button", { name: "Export CSV" }).click();
     const vocabularyCsvDownload = await vocabularyCsvEvent;
