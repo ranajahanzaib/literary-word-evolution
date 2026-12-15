@@ -504,7 +504,7 @@ test("search, inspect source evidence and a semantic neighbor, compare periods, 
       page
         .getByRole("group", { name: "Vocabulary discovery view" })
         .getByRole("button"),
-    ).toHaveCount(6);
+    ).toHaveCount(10);
     await page.getByRole("button", { name: "Period-distinctive" }).click();
     await expect(page.locator(".vocab-card").first()).toBeVisible();
     await expect(page.locator(".vocab-distinctive-note").first()).toBeVisible();

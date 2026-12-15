@@ -10492,3 +10492,93 @@ html[data-theme="dark"] .app-shell .nav-item {
     padding: 20px 16px 48px;
   }
 }
+
+.vocab-charts {
+  display: grid;
+  gap: 16px;
+  margin: 20px 0;
+}
+.vocab-ranking-track {
+  display: block;
+  height: 4px;
+  max-width: 260px;
+  margin: 5px 0 8px;
+  overflow: hidden;
+  background: var(--line);
+  border-radius: 2px;
+}
+.vocab-ranking-track > span {
+  display: block;
+  height: 100%;
+  background: var(--rust);
+}
+.vocab-chart-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.vocab-chart-svg text {
+  font-size: 12px;
+  fill: var(--muted);
+}
+.vocab-chart-svg [role="button"] {
+  cursor: pointer;
+}
+.vocab-chart-svg [role="button"]:focus-visible {
+  outline: 2px solid var(--rust);
+}
+.vocab-grid-line {
+  stroke: var(--line);
+  stroke-dasharray: 4 5;
+}
+.vocab-chart-point {
+  fill: #648b83;
+}
+.vocab-chart-point.active {
+  fill: var(--rust);
+  stroke: var(--ink);
+  stroke-width: 1.5;
+}
+.vocab-survival-line {
+  fill: none;
+  stroke: var(--rust);
+  stroke-width: 2.5;
+}
+.vocab-tree g[role="button"] text {
+  fill: white;
+  pointer-events: none;
+}
+.vocab-chart-selection,
+.vocab-variants {
+  color: var(--rust);
+  font-size: 14px;
+}
+.vocab-variants {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 8px;
+}
+.vocab-charts details summary,
+.vocab-variants summary {
+  cursor: pointer;
+  color: var(--rust);
+  font-size: 14px;
+}
+.vocab-context-details {
+  margin-top: 8px;
+  font-size: 14px;
+}
+.vocab-context-details summary {
+  cursor: pointer;
+  color: var(--rust);
+}
+.vocab-context-details > div {
+  border-top: 1px solid var(--line);
+  padding: 8px 0;
+}
+.vocab-context-details blockquote {
+  border-left: 2px solid var(--line);
+  padding-left: 10px;
+  margin: 8px 0;
+}

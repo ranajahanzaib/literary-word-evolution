@@ -164,3 +164,30 @@ The `/word/[word]` workspace accepts `period` and `tab` query parameters.
 Its semantic and contextual views use the corresponding local artifacts and
 report unavailable data when a word lacks support. Source passages come from
 the concordance index.
+
+## Vocabulary research views
+
+`GET /api/vocabulary` supports `contextual-displacement`, `stable-contexts`,
+`author-distinctive`, and `spelling-variants` in addition to frequency views.
+The first two require a matching distributional artifact and at least two
+selected periods. Displacement averages adjacent-period Jensen–Shannon
+divergence. Stability averages Jaccard overlap of the top ten context words
+in supported adjacent periods. Context examples link to source passages.
+
+For author-distinctive rankings, pass a catalog `author` ID. Counts and token
+rates describe that author's attributed books. The score compares those books
+with the other selected books using smoothed log odds and a 1,000-token prior.
+At least five occurrences are required. Co-authored books belong to the
+selected author's sample.
+
+Spelling pairs come from a curated list of regional and older alternatives.
+Both forms must be indexed. Counts and author prevalence combine both forms
+without double-counting books or authors. The pairs do not establish that one
+form replaced another.
+
+The explorer provides frequency/displacement scatter data, a descriptive
+continuous-observation cohort curve, and a hierarchy of ranked terms grouped
+by their dominant catalog bookshelf. A word is assigned to one bookshelf by
+its occurrence count across selected books. Scatter data is limited to 100
+supported terms across all selected books, including in author and spelling views. The cohort curve uses the filtered candidate set and reports
+the number of words with enough observable follow-up at each lag.
