@@ -6353,9 +6353,6 @@ html[data-theme="dark"] .evidence-tag {
   html[data-theme="dark"] .app-shell .sidebar {
     width: 270px;
   }
-  html[data-theme="dark"] .app-shell {
-    overflow-x: clip;
-  }
 }
 
 .contextual-timeline {
@@ -10824,6 +10821,37 @@ html[data-theme="light"] .app-shell .period-select select {
 @media (max-width: 650px) {
   .app-shell .main-content {
     margin-left: 0;
+    min-width: 0;
+  }
+  .app-shell .page-wrap {
+    padding-right: 16px;
+    padding-left: 16px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .app-shell .analysis-grid,
+  .app-shell .lower-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .app-shell .panel,
+  .app-shell .research-heading > *,
+  .app-shell .heading-actions {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .app-shell .research-heading,
+  .app-shell .heading-actions,
+  .app-shell .panel-head {
+    flex-wrap: wrap;
+  }
+  .app-shell .search-form input {
+    width: 0;
+    min-width: 0;
+    flex: 1;
+  }
+  .app-shell .search-icon,
+  .app-shell .search-submit {
+    flex: none;
   }
   .app-shell .topbar {
     padding: 0 16px;

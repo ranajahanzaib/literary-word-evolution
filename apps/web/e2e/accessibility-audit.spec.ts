@@ -51,10 +51,15 @@ test("primary routes fit the representative viewport matrix", async ({ page }) =
           return {
             viewport: document.documentElement.clientWidth,
             page: document.documentElement.scrollWidth,
+            leaks: document.documentElement.scrollWidth > document.documentElement.clientWidth + 1
+              ? Array.from(document.querySelectorAll("main *"))
+                .filter((el): el is HTMLElement => el instanceof HTMLElement && el.clientWidth > 0 && getComputedStyle(el).overflowX === "visible" && el.scrollWidth > el.clientWidth + 1)
+                .slice(0, 12).map((el) => `${el.tagName}.${el.className}: ${el.clientWidth}/${el.scrollWidth}`)
+              : [],
           };
         }, theme);
         if (dimensions.page > dimensions.viewport + 1) {
-          overflows.push(`${route} (${theme}) at ${width}px: ${dimensions.page}px`);
+          overflows.push(`${route} (${theme}) at ${width}px: ${dimensions.page}px ${dimensions.leaks.join(", ")}`);
         }
       }
     }
