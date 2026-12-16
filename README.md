@@ -57,6 +57,8 @@ uv run python research/evaluation/held_out_documents.py --candidate-limit 100
 
 Build the separate sentence-window PPMI and Jensen–Shannon context baseline with `make distributional-sample`; it appears in the Semantic Atlas beside embedding displacement. See [the distributional method](docs/distributional-analysis.md) for its support thresholds and limitations.
 
+Build cached PCA and seeded UMAP coordinate spaces shared across multiple target words and their period-specific neighbors with `make projections-sample`. By default this uses the 100 most frequent words in the saved semantic atlas and stores a fingerprinted artifact under `data/processed/projections/`. Pass repeated `--word` options or choose one method with `--method pca` or `--method umap` when running `uv run python research/projections/build.py` directly. These display coordinates are exploratory; semantic displacement remains measured in the original aligned vectors.
+
 Measure embedding sensitivity to training randomness with `make semantic-stability-sample`. It reuses the saved seed and trains two additional seeds under the saved configuration; the output reports between-seed spread, not corpus uncertainty or statistical significance.
 
 Measure sentence-partition sensitivity with `make semantic-split-half-sample`. It creates five deterministic, balanced sentence partitions within every book, holds the model seed fixed, and compares aligned drift plus same-period neighbor overlap across the halves. This tests sentence-sample sensitivity while retaining the book mix; it is not held-out-book or author generalization.

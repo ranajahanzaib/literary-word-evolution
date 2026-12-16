@@ -1,4 +1,4 @@
-.PHONY: setup rust-test rust-build corpus-inspect corpus-validate artifact-validate data-sample bibliographic-metadata data-full data-ingest-full statistics-full collocations-full concordance-full preprocess export-parquet test test-data test-api train-sample train-full align-sample semantic-sample train-adaptive-sample semantic-adaptive-sample distributional-sample analyze demo semantic-stability-sample semantic-split-half-sample semantic-alignment-sensitivity-sample semantic-balanced-resampling-sample semantic-held-out-documents-sample semantic-period-size-sample semeval-2020-data semeval-2020-sample dev dev-api lint build
+.PHONY: setup rust-test rust-build corpus-inspect corpus-validate artifact-validate data-sample bibliographic-metadata data-full data-ingest-full statistics-full collocations-full concordance-full preprocess export-parquet test test-data test-api train-sample train-full align-sample semantic-sample train-adaptive-sample semantic-adaptive-sample distributional-sample projections-sample analyze demo semantic-stability-sample semantic-split-half-sample semantic-alignment-sensitivity-sample semantic-balanced-resampling-sample semantic-held-out-documents-sample semantic-period-size-sample semeval-2020-data semeval-2020-sample dev dev-api lint build
 
 UV_CACHE_DIR ?= $(CURDIR)/.cache/uv
 CARGO_HOME ?= $(CURDIR)/.cache/cargo
@@ -90,6 +90,9 @@ semantic-adaptive-sample:
 
 distributional-sample:
 	UV_CACHE_DIR=$(UV_CACHE_DIR) python3 scripts/run_experiment.py distributional-atlas --label "Compute PPMI context distributions" -- uv run python research/semantic_change/distributional.py
+
+projections-sample:
+	UV_CACHE_DIR=$(UV_CACHE_DIR) python3 scripts/run_experiment.py shared-projections --label "Build shared semantic projections" -- uv run python research/projections/build.py
 
 analyze: train-sample semantic-sample distributional-sample
 
