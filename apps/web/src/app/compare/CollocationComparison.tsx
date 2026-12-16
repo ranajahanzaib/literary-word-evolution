@@ -274,7 +274,6 @@ export default function CollocationComparison({
                           <button
                             type="button"
                             className="collocation-cell"
-                            aria-label={`${word} and ${row.context}: normalized PMI ${row.byWord.get(word)!.normalized_pmi.toFixed(3)}, ${row.byWord.get(word)!.cooccurrence_sentences} sentences`}
                             onClick={() => setSelectedContext(row.context)}
                           >
                             <strong>

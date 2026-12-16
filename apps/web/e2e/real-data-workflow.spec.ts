@@ -72,7 +72,7 @@ test("search, inspect source evidence and a semantic neighbor, compare periods, 
   ).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(
-    page.getByRole("img", {
+    page.getByRole("group", {
       name: "Corpus-observed frequency of king by century",
     }),
   ).toBeVisible();
@@ -232,7 +232,7 @@ test("search, inspect source evidence and a semantic neighbor, compare periods, 
     await expect(page).toHaveURL(/compare=nature/);
     await page.getByLabel("Frequency display units").selectOption("count");
     await expect(
-      page.getByRole("img", { name: /raw count comparison/ }),
+      page.getByRole("group", { name: /raw count comparison/ }),
     ).toBeVisible();
     expect(
       await page.locator(".compare-confidence-interval line").count(),
@@ -242,7 +242,7 @@ test("search, inspect source evidence and a semantic neighbor, compare periods, 
       .selectOption("stacked-counts");
     await expect(page.locator(".compare-stacked-area")).toHaveCount(3);
     await expect(
-      page.getByRole("img", { name: /Stacked raw occurrence count/ }),
+      page.getByRole("group", { name: /Stacked raw occurrence count/ }),
     ).toBeVisible();
     expect(
       await page.locator(".compare-confidence-interval line").count(),
@@ -286,7 +286,7 @@ test("search, inspect source evidence and a semantic neighbor, compare periods, 
     await page.getByLabel("Smoothed trend").check();
     await page.getByLabel("Frequency chart scale").selectOption("log");
     await expect(
-      page.getByRole("img", { name: /on a log scale/ }),
+      page.getByRole("group", { name: /on a log scale/ }),
     ).toBeVisible();
     await page.getByLabel("Frequency chart scale").selectOption("linear");
     await page
@@ -463,9 +463,8 @@ test("search, inspect source evidence and a semantic neighbor, compare periods, 
       .getByRole("button", { name: "1500-1599", exact: true })
       .click();
     await page
-      .getByRole("button", {
-        name: `Inspect trajectory for ${supportedNeighbor}`,
-      })
+      .locator(".neighbor-row")
+      .filter({ has: page.getByText(supportedNeighbor, { exact: true }) })
       .click();
     await expect(page.locator(".semantic-word-head h2")).toContainText(
       supportedNeighbor,

@@ -505,7 +505,7 @@ export default function CorpusPage() {
                   continuous coverage.
                 </p>
               </div>
-              <div className="corpus-chart-scroll">
+              <div className="corpus-chart-scroll" tabIndex={0} role="region" aria-label="Scrollable books by publication year chart">
                 <div
                   className="corpus-decade-chart"
                   role="img"
@@ -756,7 +756,7 @@ export default function CorpusPage() {
               </div>
               <details className="corpus-treemap-details">
                 <summary>Inspect all book contributions</summary>
-                <div className="corpus-model-table-wrap">
+                <div className="corpus-model-table-wrap" tabIndex={0} role="region" aria-label="Book contributions table">
                   <table className="corpus-model-table">
                     <caption>
                       Each sampled book&apos;s share of eligible tokens
@@ -823,7 +823,7 @@ export default function CorpusPage() {
                     validated count.
                   </p>
                 </div>
-                <div className="corpus-chart-scroll">
+                <div className="corpus-chart-scroll" tabIndex={0} role="region" aria-label="Scrollable tokens by publication year chart">
                   <div
                     className="corpus-decade-chart corpus-token-chart"
                     role="img"
@@ -1043,7 +1043,7 @@ export default function CorpusPage() {
                 </p>
               </div>
               {research?.training.models?.length ? (
-                <div className="corpus-model-table-wrap">
+                <div className="corpus-model-table-wrap" tabIndex={0} role="region" aria-label="Trained period models table">
                   <table className="corpus-model-table">
                     <thead>
                       <tr>

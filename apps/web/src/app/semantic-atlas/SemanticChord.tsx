@@ -162,7 +162,7 @@ export default function SemanticChord({
               const right = node.x >= 390;
               const choose = () => setSelection({ kind: "node", name: node.name });
               return <g key={node.name} className={`chord-node ${node.name === word ? "is-target" : ""} ${focusedNode === node.name || group?.has(node.name) ? "is-selected" : ""}`}
-                role="button" tabIndex={0} aria-label={`Inspect node ${node.name}`} onMouseEnter={() => setHover(node.name)}
+                role="button" tabIndex={0} onMouseEnter={() => setHover(node.name)}
                 onMouseLeave={() => setHover("")} onFocus={() => setHover(node.name)} onBlur={() => setHover("")}
                 onClick={choose} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); choose(); } }}>
                 <line className="chord-leader" x1={node.x} y1={node.y} x2={right ? 570 : 210} y2={node.labelY}/>

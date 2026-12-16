@@ -1109,7 +1109,7 @@ export default function CompareLab({
               <div className="compare-lab-svg-wrap">
                 {chartLayout !== "small-multiples" && (
                   <svg
-                    role="img"
+                    role="group"
                     aria-label={`${chartLayout === "stacked-counts" ? "Stacked raw occurrence count" : `Historical ${metric === "count" ? "raw count" : "frequency per million"}`} comparison for ${words.join(", ")} on a ${scale} scale`}
                     viewBox={`0 0 ${chart.width} ${chart.height}`}
                   >
@@ -1406,6 +1406,7 @@ export default function CompareLab({
                 <figure
                   className="frequency-coverage"
                   aria-labelledby="frequency-coverage-title"
+                  tabIndex={0}
                 >
                   <figcaption id="frequency-coverage-title">
                     Corpus coverage by period{" "}
@@ -1625,7 +1626,7 @@ export default function CompareLab({
                   </select>
                 </label>
               </div>
-              <div className="compare-table-scroll">
+              <div className="compare-table-scroll" tabIndex={0} role="region" aria-label="Scrollable frequency support table">
                 <table>
                   <thead>
                     <tr>
