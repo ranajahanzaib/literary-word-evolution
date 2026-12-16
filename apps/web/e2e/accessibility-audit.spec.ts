@@ -42,8 +42,12 @@ test("primary routes fit the representative viewport matrix", async ({ page }) =
       await expect(page.locator("main").first()).toBeVisible();
       await page.waitForLoadState("networkidle").catch(() => undefined);
       for (const theme of ["dark", "light"]) {
-        const dimensions = await page.evaluate((value) => {
+        const dimensions = await page.evaluate(async (value) => {
           document.documentElement.dataset.theme = value;
+          await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+          await Promise.all(document.getAnimations()
+            .filter((animation) => animation instanceof CSSTransition)
+            .map((animation) => animation.finished.catch(() => undefined)));
           return {
             viewport: document.documentElement.clientWidth,
             page: document.documentElement.scrollWidth,

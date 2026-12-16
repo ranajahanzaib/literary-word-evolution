@@ -10839,5 +10839,43 @@ html[data-theme="light"] .app-shell .period-select select {
   }
   .app-shell .breadcrumb {
     min-width: 0;
+    flex: 1 1 0;
+    margin: 0;
+  }
+  .app-shell .breadcrumb > span {
+    display: none;
+  }
+  .app-shell .top-actions,
+  .app-shell .mobile-menu {
+    flex: none;
+  }
+  .authors-heading {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .authors-heading > * {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .authors-content {
+    overflow-wrap: anywhere;
+  }
+  .authors-page .archive-top {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+    letter-spacing: normal;
+  }
+  .authors-page .archive-top > a {
+    min-width: 0;
+  }
+  .authors-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .author-card {
+    min-width: 0;
+  }
+  .authors-toolbar > div,
+  .authors-toolbar input {
+    min-width: 0;
   }
 }
