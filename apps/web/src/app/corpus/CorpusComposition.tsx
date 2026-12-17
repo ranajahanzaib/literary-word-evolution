@@ -61,7 +61,7 @@ export default function CorpusComposition() {
           <h2 id="density-title">Books per publication decade</h2>
           <p>Each bar counts sampled books in a ten-year interval. Empty intervals are included.</p>
         </div>
-        <div className="composition-density-scroll">
+        <div className="composition-density-scroll" tabIndex={0} role="region" aria-label="Scrollable publication density chart">
           <div className="composition-density" role="img" aria-label="Publication density by decade">
             {data.density.map((item, index) => (
               <div key={item.year} title={`${item.year}s: ${item.books} books`}>

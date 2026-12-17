@@ -135,7 +135,7 @@ function FrequencyChart({
   return (
     <div className="chart-wrap">
       <svg
-        role="img"
+        role="group"
         aria-label={`Corpus-observed frequency of ${word} by century`}
         viewBox={`0 0 ${width} ${height}`}
         className="frequency-chart"
@@ -656,7 +656,6 @@ export default function Home({
                   }),
                 )
               }
-              aria-label="Open command palette"
             >
               <Search size={15} />
               <span>Search or jump</span>
@@ -1050,6 +1049,16 @@ export default function Home({
                     ))}
                   </div>
                   <p className="coverage-note">{data?.dataset.date_note}</p>
+                  <details className="chart-data coverage-data">
+                    <summary>View corpus coverage values</summary>
+                    <table>
+                      <caption>Sample coverage by period</caption>
+                      <thead><tr><th scope="col">Period</th><th scope="col">Books</th><th scope="col">Eligible tokens</th></tr></thead>
+                      <tbody>{data?.periods.map((item) => (
+                        <tr key={item.period}><th scope="row">{item.period}</th><td>{fmt.format(item.books)}</td><td>{fmt.format(item.tokens)}</td></tr>
+                      ))}</tbody>
+                    </table>
+                  </details>
                 </article>
               </section>
               <section

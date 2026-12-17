@@ -244,7 +244,7 @@ export default function SemanticOverlapMatrix({
                           <button
                             type="button"
                             title={`${cell.shared.length} shared of ${cell.union} unique neighbors`}
-                            aria-label={`${row} and ${column}: Jaccard ${cell.score.toFixed(3)}, ${cell.shared.length} shared neighbors`}
+                            aria-label={`${row} and ${column}: Jaccard ${cell.score.toFixed(3)}, displayed as ${cell.score.toFixed(2)}, ${cell.shared.length} shared neighbors`}
                             style={
                               {
                                 "--heat": `${intensity * 100}%`,
