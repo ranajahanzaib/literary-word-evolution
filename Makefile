@@ -1,4 +1,4 @@
-.PHONY: setup rust-test rust-build corpus-inspect corpus-validate artifact-validate data-sample bibliographic-metadata data-full data-ingest-full statistics-full collocations-full concordance-full preprocess export-parquet test test-data test-api train-sample train-full align-sample semantic-sample train-adaptive-sample semantic-adaptive-sample distributional-sample projections-sample analyze demo semantic-stability-sample semantic-split-half-sample semantic-alignment-sensitivity-sample semantic-balanced-resampling-sample semantic-held-out-documents-sample semantic-period-size-sample semeval-2020-data semeval-2020-sample dev dev-api lint build
+.PHONY: setup rust-test rust-build corpus-inspect corpus-validate artifact-validate data-sample bibliographic-metadata data-full data-ingest-full statistics-full collocations-full collocations-index concordance-full preprocess export-parquet test test-data test-api train-sample train-full align-sample semantic-sample train-adaptive-sample semantic-adaptive-sample distributional-sample projections-sample analyze demo semantic-stability-sample semantic-split-half-sample semantic-alignment-sensitivity-sample semantic-balanced-resampling-sample semantic-held-out-documents-sample semantic-period-size-sample semeval-2020-data semeval-2020-sample dev dev-api lint build
 
 UV_CACHE_DIR ?= $(CURDIR)/.cache/uv
 CARGO_HOME ?= $(CURDIR)/.cache/cargo
@@ -23,6 +23,9 @@ statistics-full:
 collocations-full:
 	UV_CACHE_DIR=$(UV_CACHE_DIR) uv run --locked python research/collocations/build.py --target "$(COLLOCATION_TARGET)"
 
+collocations-index:
+	UV_CACHE_DIR=$(UV_CACHE_DIR) uv run --locked python research/collocations/build_index.py $(COLLOCATION_INDEX_ARGS)
+
 concordance-full:
 	UV_CACHE_DIR=$(UV_CACHE_DIR) uv run --locked python research/concordance/build.py $(CONCORDANCE_ARGS)
 
@@ -34,7 +37,7 @@ data-full:
 	$(MAKE) statistics-full STATISTICS_ARGS="$(FULL_STATISTICS_ARGS)"
 	$(MAKE) concordance-full CONCORDANCE_ARGS="$(FULL_CONCORDANCE_ARGS)"
 	UV_CACHE_DIR=$(UV_CACHE_DIR) uv run --locked python scripts/build_embedding_profile.py --statistics data/processed/full-statistics
-	@echo "Full-corpus statistics, concordance, and the embedding input profile are ready. Selected-target collocations remain available through collocations-full."
+	@echo "Full-corpus statistics, concordance, and the embedding input profile are ready. Build the optional all-target index with collocations-index."
 
 preprocess: data-sample
 
