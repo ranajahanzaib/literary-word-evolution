@@ -1218,6 +1218,13 @@ paths:
             required: false,
             schema: { type: integer, minimum: 1, maximum: 50, default: 12 },
           }
+        - {
+            name: sort,
+            in: query,
+            required: false,
+            schema: { type: string, enum: [npmi, frequency], default: npmi },
+            description: Rank by normalized PMI or sentence co-occurrence count.
+          }
       responses:
         "200":
           description: Normalized sentence co-occurrence and bounded book-linked evidence.
@@ -1796,6 +1803,9 @@ components:
         positive_pmi: { type: number }
         normalized_pmi: { type: number }
         books_containing: { type: integer }
+        left_pairs: { type: integer }
+        right_pairs: { type: integer }
+        log_likelihood: { type: number }
         evidence:
           { type: array, items: { $ref: "#/components/schemas/Passage" } }
     VocabularyCandidate:

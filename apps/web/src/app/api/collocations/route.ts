@@ -59,6 +59,12 @@ export async function GET(request: Request) {
       { error: "A single-word target is required." },
       { status: 400 },
     );
+  const order = params.get("sort") ?? "npmi";
+  if (order !== "npmi" && order !== "frequency")
+    return NextResponse.json(
+      { error: "Sort must be npmi or frequency." },
+      { status: 400 },
+    );
   const windowTokens = Number(params.get("window") ?? "4");
   const limit = Number(params.get("limit") ?? "12");
   if (
@@ -80,7 +86,7 @@ export async function GET(request: Request) {
       const url = new URL(
         `${upstream}/api/v1/words/${encodeURIComponent(word)}/collocations`,
       );
-      for (const key of ["window", "limit", "period"])
+      for (const key of ["window", "limit", "period", "sort"])
         if (params.has(key)) url.searchParams.set(key, params.get(key)!);
       const response = await fetch(url, {
         cache: "no-store",
@@ -228,8 +234,9 @@ export async function GET(request: Request) {
         })
         .sort(
           (a, b) =>
-            b.normalized_pmi - a.normalized_pmi ||
-            b.cooccurrence_sentences - a.cooccurrence_sentences,
+            (order === "npmi" ? b.normalized_pmi - a.normalized_pmi : 0) ||
+            b.cooccurrence_sentences - a.cooccurrence_sentences ||
+            a.word.localeCompare(b.word),
         )
         .slice(0, limit);
       results.push({

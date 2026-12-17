@@ -203,6 +203,9 @@ type Collocation struct {
 	PositivePMI           float64   `json:"positive_pmi"`
 	NormalizedPMI         float64   `json:"normalized_pmi"`
 	BooksContaining       int       `json:"books_containing"`
+	LeftPairs             int       `json:"left_pairs,omitempty"`
+	RightPairs            int       `json:"right_pairs,omitempty"`
+	LogLikelihood         float64   `json:"log_likelihood,omitempty"`
 	Evidence              []Passage `json:"evidence"`
 }
 
@@ -1505,6 +1508,30 @@ func (a *App) collocations(w http.ResponseWriter, r *http.Request) {
 		}
 		limit = parsed
 	}
+	order := r.URL.Query().Get("sort")
+	if order == "" {
+		order = "npmi"
+	}
+	if order != "npmi" && order != "frequency" {
+		errorJSON(w, http.StatusBadRequest, "sort must be npmi or frequency")
+		return
+	}
+	indexed, used, indexErr := a.indexedCollocations(r.Context(), target, r.URL.Query().Get("period"), window, limit, order)
+	if used {
+		if indexErr != nil {
+			switch {
+			case errors.Is(indexErr, errCollocationPeriod):
+				errorJSON(w, http.StatusBadRequest, indexErr.Error())
+			case errors.Is(indexErr, errCollocationTarget):
+				errorJSON(w, http.StatusNotFound, indexErr.Error())
+			default:
+				errorJSON(w, http.StatusServiceUnavailable, "collocation index is unavailable")
+			}
+			return
+		}
+		writeJSON(w, http.StatusOK, indexed)
+		return
+	}
 	corpus, err := a.loadCorpus()
 	if err != nil {
 		errorJSON(w, http.StatusServiceUnavailable, "PG-19 starter artifact is not built; run python3 scripts/build_starter.py")
@@ -1640,10 +1667,13 @@ func (a *App) collocations(w http.ResponseWriter, r *http.Request) {
 			items = append(items, Collocation{Word: word, CooccurrenceSentences: total.pairs, WordSentences: targetSentences, ContextWordSentences: total.contextSentences, PMI: pmi, PositivePMI: positivePMI, NormalizedPMI: npmi, BooksContaining: len(total.books), Evidence: total.evidence})
 		}
 		sort.Slice(items, func(i, j int) bool {
-			if items[i].NormalizedPMI == items[j].NormalizedPMI {
+			if order != "frequency" && items[i].NormalizedPMI != items[j].NormalizedPMI {
+				return items[i].NormalizedPMI > items[j].NormalizedPMI
+			}
+			if items[i].CooccurrenceSentences != items[j].CooccurrenceSentences {
 				return items[i].CooccurrenceSentences > items[j].CooccurrenceSentences
 			}
-			return items[i].NormalizedPMI > items[j].NormalizedPMI
+			return items[i].Word < items[j].Word
 		})
 		if len(items) > limit {
 			items = items[:limit]
@@ -1654,7 +1684,7 @@ func (a *App) collocations(w http.ResponseWriter, r *http.Request) {
 		errorJSON(w, http.StatusBadRequest, "period is not present in this starter profile")
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"word": target, "metric": "sentence-window PMI; normalized PMI uses sentences as the sample space", "minimum_cooccurrence_sentences": 2, "periods": periods})
+	writeJSON(w, http.StatusOK, map[string]any{"word": target, "metric": "sentence-window PMI; normalized PMI uses sentences as the sample space", "minimum_cooccurrence_sentences": 2, "periods": periods, "index": map[string]string{"profile": "starter", "fingerprint": corpus.Dataset.DatasetFingerprint}})
 }
 
 func getCollocationCount(counts map[string]map[string]*collocationCounts, word, bookID string) *collocationCounts {
