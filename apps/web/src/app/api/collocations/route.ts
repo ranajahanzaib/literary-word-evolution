@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { createAtlasClient } from "@lexicon/api-client";
 import { readFile } from "node:fs/promises";
 import { corpusDataPath } from "../data-path";
 
@@ -83,21 +84,18 @@ export async function GET(request: Request) {
   try {
     const upstream = process.env.LEXICON_API_URL?.replace(/\/$/, "");
     if (upstream) {
-      const url = new URL(
-        `${upstream}/api/v1/words/${encodeURIComponent(word)}/collocations`,
-      );
-      for (const key of ["window", "limit", "period", "sort"])
-        if (params.has(key)) url.searchParams.set(key, params.get(key)!);
-      const response = await fetch(url, {
+      const client = createAtlasClient(upstream);
+      const { data, error, response } = await client.GET("/api/v1/words/{word}/collocations", {
+        params: {
+          path: { word },
+          query: { window: windowTokens, limit, sort: order, ...(params.get("period") ? { period: params.get("period")! } : {}) },
+        },
         cache: "no-store",
         signal: request.signal,
       });
-      return new NextResponse(await response.text(), {
+      return NextResponse.json(data ?? error, {
         status: response.status,
-        headers: {
-          "content-type": "application/json; charset=utf-8",
-          "cache-control": "no-store",
-        },
+        headers: { "cache-control": "no-store" },
       });
     }
     const artifact = corpusDataPath("processed", "starter.json");
