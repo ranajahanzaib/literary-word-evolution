@@ -1,6 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { animateSelection, radialPosition } from "@lexicon/visualization";
+import type { SourceEvidence } from "@lexicon/shared-types";
 
 export type ConstellationNeighbor = {
   word: string;
@@ -29,14 +32,6 @@ type Connection = {
   comparison?: ConstellationNeighbor;
 };
 
-type Evidence = {
-  passage_id: string;
-  book_id: string;
-  title: string;
-  year: number;
-  text: string;
-};
-
 const modes: { value: Mode; label: string }[] = [
   { value: "current", label: "One period" },
   { value: "compare", label: "Compare periods" },
@@ -63,12 +58,7 @@ export default function SemanticConstellation({
   const [mode, setMode] = useState<Mode>("current");
   const [topK, setTopK] = useState(8);
   const [selectedWord, setSelectedWord] = useState("");
-  const [evidenceResult, setEvidenceResult] = useState<{
-    key: string;
-    passage?: Evidence;
-    status: "ready" | "empty" | "error";
-    message?: string;
-  } | null>(null);
+  const evidencePanel = useRef<HTMLDivElement>(null);
 
   const activeComparison =
     periods.includes(comparisonPeriod) && comparisonPeriod !== currentPeriod
@@ -125,63 +115,39 @@ export default function SemanticConstellation({
     comparison: comparisonByWord.get(name),
   }));
 
-  const positions = connections.map((item, index) => {
-    const angle =
-      -Math.PI / 2 + (2 * Math.PI * index) / Math.max(1, connections.length);
-    return {
-      ...item,
-      x: 280 + Math.cos(angle) * 178,
-      y: 204 + Math.sin(angle) * 145,
-    };
-  });
+  const positions = connections.map((item, index) => ({
+    ...item, ...radialPosition(index, connections.length),
+  }));
   const selected = positions.find((item) => item.word === selectedWord);
 
+  const evidence = useQuery({
+    queryKey: ["constellation-evidence", currentPeriod, selectedWord],
+    enabled: Boolean(selectedWord),
+    queryFn: async ({ signal }) => {
+      const params = new URLSearchParams({ q: selectedWord, limit: "1" });
+      const yearRange = /^(\d{4})-(\d{4})$/.exec(currentPeriod);
+      if (yearRange) {
+        params.set("year_from", yearRange[1]);
+        params.set("year_to", yearRange[2]);
+      } else {
+        params.set("period", currentPeriod);
+      }
+      const response = await fetch(`/api/concordance?${params}`, { signal });
+      if (!response.ok) throw new Error(response.status === 429
+        ? "The API rate limit paused this lookup. Try again after its retry window."
+        : "Source evidence is unavailable.");
+      const result = await response.json() as { results?: SourceEvidence[] };
+      return result.results?.[0] ?? null;
+    },
+  });
   useEffect(() => {
-    if (!selectedWord) return;
-    const controller = new AbortController();
-    const key = `${currentPeriod}:${selectedWord}`;
-    const params = new URLSearchParams({ q: selectedWord, limit: "1" });
-    const yearRange = /^(\d{4})-(\d{4})$/.exec(currentPeriod);
-    if (yearRange) {
-      params.set("year_from", yearRange[1]);
-      params.set("year_to", yearRange[2]);
-    } else {
-      params.set("period", currentPeriod);
-    }
-    fetch(`/api/concordance?${params}`, { signal: controller.signal })
-      .then(async (response) => {
-        const result = (await response.json()) as { results?: Evidence[] };
-        if (!response.ok)
-          throw new Error(
-            response.status === 429
-              ? "The API rate limit paused this lookup. Try again after its retry window."
-              : "Source evidence is unavailable.",
-          );
-        const passage = result.results?.[0] ?? null;
-        setEvidenceResult({
-          key,
-          passage: passage ?? undefined,
-          status: passage ? "ready" : "empty",
-        });
-      })
-      .catch((reason: unknown) => {
-        if (!controller.signal.aborted)
-          setEvidenceResult({
-            key,
-            status: "error",
-            message:
-              reason instanceof Error
-                ? reason.message
-                : "Source evidence is unavailable.",
-          });
-      });
-    return () => controller.abort();
-  }, [selectedWord, currentPeriod]);
-
-  const currentEvidence =
-    evidenceResult?.key === `${currentPeriod}:${selectedWord}`
-      ? evidenceResult
-      : null;
+    if (!selectedWord || !evidencePanel.current) return;
+    return animateSelection(evidencePanel.current);
+  }, [selectedWord]);
+  const currentEvidence = evidence.isPending ? null
+    : evidence.isError ? { status: "error" as const, message: evidence.error.message }
+    : evidence.data ? { status: "ready" as const, passage: evidence.data }
+    : { status: "empty" as const };
 
   const relation = (item: Connection) => {
     if (mode === "current") return `Observed in ${currentPeriod}`;
@@ -417,7 +383,7 @@ export default function SemanticConstellation({
         )}
       </p>
       {selected && (
-        <div className="constellation-evidence" aria-live="polite">
+        <div ref={evidencePanel} className="constellation-evidence" aria-live="polite">
           <strong>Source evidence · {currentPeriod}</strong>
           {!currentEvidence && <p>Finding a sampled passage…</p>}
           {currentEvidence?.status === "error" && (
@@ -429,7 +395,7 @@ export default function SemanticConstellation({
           {currentEvidence?.status === "empty" && (
             <p>No passage was indexed for this term in the selected period.</p>
           )}
-          {currentEvidence?.passage && (
+          {currentEvidence?.status === "ready" && (
             <>
               <blockquote>{currentEvidence.passage.text}</blockquote>
               <span>

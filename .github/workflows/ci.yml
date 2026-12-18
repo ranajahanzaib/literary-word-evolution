@@ -28,6 +28,9 @@ jobs:
           cache: pnpm
           cache-dependency-path: pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
+      - run: pnpm api:generate
+      - run: git diff --exit-code -- packages/shared-types/src/generated.ts
+      - run: pnpm test:web
       - run: pnpm lint
       - run: pnpm build
 

@@ -1,5 +1,7 @@
 "use client";
 
+import { chartScale } from "@lexicon/visualization";
+
 import { ArrowLeft, ArrowRight, Download, ExternalLink } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -208,13 +210,8 @@ export default function CompareLab({
       bottom = 48;
     const x = (index: number) =>
       left + (index * (width - left - right)) / Math.max(1, periods.length - 1);
-    const transform = (value: number) =>
-      scale === "log" ? Math.log1p(Math.max(0, value)) : value;
-    const transformedMax = transform(maxValue) || 1;
-    const y = (value: number) =>
-      height -
-      bottom -
-      (transform(value) / transformedMax) * (height - top - bottom);
+    const transformedMax = scale === "log" ? Math.log1p(Math.max(0, maxValue)) || 1 : maxValue;
+    const y = chartScale(maxValue, height - bottom, top, scale === "log");
     const rawPath = (points: Frequency[]) => {
       let active = false;
       return points
@@ -353,17 +350,11 @@ export default function CompareLab({
           right = 24,
           top = 16,
           bottom = 34;
-        const localMax = maxValue;
-        const transform = (value: number) =>
-          scale === "log" ? Math.log1p(Math.max(0, value)) : value;
-        const transformedMax = transform(localMax) || 1;
         const x = (index: number) =>
-          left +
-          (index * (width - left - right)) / Math.max(1, periods.length - 1);
-        const y = (value: number) =>
-          height -
-          bottom -
-          (transform(value) / transformedMax) * (height - top - bottom);
+          left + (index * (width - left - right)) / Math.max(1, periods.length - 1);
+        const localMax = maxValue;
+        const transformedMax = scale === "log" ? Math.log1p(Math.max(0, localMax)) || 1 : localMax;
+        const y = chartScale(maxValue, height - bottom, top, scale === "log");
         const rawPath = (smooth: boolean) => {
           let active = false;
           return points

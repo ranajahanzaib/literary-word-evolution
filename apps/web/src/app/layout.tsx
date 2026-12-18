@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Script from "next/script";
 import CommandPalette from "./CommandPalette";
+import QueryProvider from "./QueryProvider";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -19,8 +20,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <Script id="atlas-preferences" strategy="beforeInteractive">
           {`try { const savedTheme = localStorage.getItem("lexicon-atlas-theme"); if (savedTheme === "light" || savedTheme === "dark") document.documentElement.dataset.theme = savedTheme; if (localStorage.getItem("lexicon-atlas-reduced-motion") === "true") document.documentElement.dataset.reducedMotion = "true"; } catch {}`}
         </Script>
-        {children}
-        <CommandPalette />
+        <QueryProvider>
+          {children}
+          <CommandPalette />
+        </QueryProvider>
       </body>
     </html>
   );
