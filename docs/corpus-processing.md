@@ -33,3 +33,5 @@ The CLI also supports `lexicon corpus deduplicate --root DIR`, which prints exac
 ## Author profiles
 
 `/authors` and `/authors/{id}` summarize cataloged author entries represented in the starter sample. Per-book lexical diversity uses moving-average type-token ratio (MATTR), with 1,000-token windows advanced by 100 tokens; shorter books use their full sequence. Author vocabulary size and distinctive terms use the starter’s per-book unigram vectors. Distinctive terms use smoothed log-odds z-scores with a 1,000-token Dirichlet prior, and require five occurrences across at least two sampled books. A book with multiple author entries contributes its complete observed text to each listed author, so author totals do not sum to the corpus total. This is sample-based description, not authorship attribution or a claim about an author’s lifetime vocabulary. Author-stratified collocations remain unimplemented.
+
+For analytical queries over the generated artifacts, see the [analytical storage guide](analytical-storage.md).

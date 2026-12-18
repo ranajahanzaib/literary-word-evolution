@@ -162,3 +162,7 @@ PG-19 texts, Project Gutenberg records, SemEval benchmark data, and third-party 
 **Author:** Rana Jahanzaib
 
 **Need this built for your stack?** Email me what you're working on: work@withrana.com
+
+### Analytical storage
+
+Export and query the versioned Parquet and DuckDB tables using the [analytical storage guide](docs/analytical-storage.md).
