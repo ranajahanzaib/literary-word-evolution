@@ -7,3 +7,5 @@ For setup, the PG-19 starter profile, development commands, and API configuratio
 ## Shared packages
 
 The workspace provides reusable UI components, visualization scales and motion helpers, an OpenAPI client, and shared types under `packages/`. Run `pnpm api:generate` after changing `apps/api/openapi.yaml` and commit the generated types. Run `pnpm test:web` for the package tests.
+
+See the [Semantic Atlas workspace guide](../../docs/semantic-atlas-workspace.md) for controls, exports and projection coverage.

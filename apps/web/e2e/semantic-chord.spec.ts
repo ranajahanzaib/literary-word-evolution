@@ -38,6 +38,7 @@ test("historical chord links semantic overlap and source-backed collocations", a
   await page.getByRole("textbox", { name: "Search aligned semantic vocabulary" }).fill("time");
   await page.getByRole("button", { name: "Search semantic word" }).click();
   await expect(page.locator(".semantic-word-head h2")).toHaveText("time");
+  await page.getByRole("button", { name: "Historical chord", exact: true }).click();
   const chord = page.getByRole("region", { name: "Historical semantic chord" });
   await expect(chord.getByText("Historical contextual groups")).toBeVisible();
   await chord.getByLabel("Relationship type").selectOption("collocation");

@@ -24,6 +24,7 @@ type Props = {
   selectedPeriod: string;
   onSelectPeriod: (period: string) => void;
   onSelectWord: (word: string) => void;
+  onInspectWord?: (word: string) => void;
 };
 
 type Connection = {
@@ -46,6 +47,7 @@ export default function SemanticConstellation({
   selectedPeriod,
   onSelectPeriod,
   onSelectWord,
+  onInspectWord,
 }: Props) {
   const periods = neighborhoods.map((item) => item.period);
   const currentPeriod = periods.includes(selectedPeriod)
@@ -324,11 +326,12 @@ export default function SemanticConstellation({
                 role="button"
                 tabIndex={0}
                 aria-label={`${item.word}. ${relation(item)}. ${item.current ? `${currentPeriod} cosine similarity ${item.current.cosine_similarity.toFixed(3)}` : ""}${item.comparison ? ` ${activeComparison} cosine similarity ${item.comparison.cosine_similarity.toFixed(3)}` : ""}. Select to inspect.`}
-                onClick={() => setSelectedWord(item.word)}
+                onClick={() => { setSelectedWord(item.word); onInspectWord?.(item.word); }}
                 onKeyDown={(event) => {
                   if (event.key === "Enter" || event.key === " ") {
                     event.preventDefault();
                     setSelectedWord(item.word);
+                    onInspectWord?.(item.word);
                   }
                 }}
               >
