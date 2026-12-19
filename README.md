@@ -166,3 +166,5 @@ PG-19 texts, Project Gutenberg records, SemEval benchmark data, and third-party 
 ### Analytical storage
 
 Export and query the versioned Parquet and DuckDB tables using the [analytical storage guide](docs/analytical-storage.md).
+
+See [Research CLI and calibrated drift evaluation](docs/research-evaluation.md) for evaluation commands and limitations.
