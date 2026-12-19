@@ -146,3 +146,8 @@ pipeline:
 
 pipeline-check:
 	python3 scripts/run_pipeline.py "$(PIPELINE_CONFIG)" --dry-run
+
+# Pass a research command and its options through RESEARCH_ARGS.
+.PHONY: research-cli
+research-cli:
+	uv run python -m research.cli $(RESEARCH_ARGS)
