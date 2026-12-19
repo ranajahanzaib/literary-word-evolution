@@ -170,3 +170,5 @@ Export and query the versioned Parquet and DuckDB tables using the [analytical s
 See [Research CLI and calibrated drift evaluation](docs/research-evaluation.md) for evaluation commands and limitations.
 
 See [Contextual usage lab](docs/contextual-usage.md) for optional encoding and annotation workflows.
+
+See [Corpus normalization and duplicate review](docs/corpus-normalization.md) for source mapping and optional analysis exclusions.

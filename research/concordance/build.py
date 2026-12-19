@@ -15,6 +15,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
 from build_starter import TOKEN_COUNT_PIPELINE, tokenize  # noqa: E402
 from source_text import source_sentences  # noqa: E402
+from duplicate_exclusions import apply_report  # noqa: E402
 
 SCHEMA_VERSION = 1
 PIPELINE_VERSION = "pg19-sentence-postings-sqlite-v1"
@@ -151,6 +152,8 @@ def main() -> int:
     parser.add_argument("--exclude-exact-duplicates", action="store_true",
                         help="keep one deterministic representative per exact duplicate group")
     parser.add_argument("--sqlite-cache-mb", type=int, default=256)
+    parser.add_argument("--duplicate-report", type=Path,
+                        help="exclude reviewed suggestions from a Rust duplicate report")
     args = parser.parse_args()
     if not 32 <= args.sqlite_cache_mb <= 4096:
         parser.error("--sqlite-cache-mb must be between 32 and 4096")
@@ -208,6 +211,13 @@ def main() -> int:
     if args.exclude_exact_duplicates:
         excluded_ids = {item["id"] for item in excluded}
         eligible = [book for book in eligible if book["id"] not in excluded_ids]
+    report_hash = None
+    if args.duplicate_report:
+        try:
+            eligible, reviewed, report_hash = apply_report(eligible, args.duplicate_report, metadata_sha256)
+            excluded.extend(reviewed)
+        except (OSError, ValueError, KeyError, TypeError) as error:
+            parser.error(str(error))
     if errors and not args.allow_incomplete:
         print(json.dumps({"source_errors": errors[:25], "error_count": len(errors)}, indent=2), file=sys.stderr)
         return 2
@@ -216,6 +226,8 @@ def main() -> int:
         return 2
 
     dataset_fingerprint = fingerprint(metadata_sha256, eligible, args.exclude_exact_duplicates)
+    if report_hash:
+        dataset_fingerprint = hashlib.sha256(f"{dataset_fingerprint}:{report_hash}".encode()).hexdigest()
     profile = "full-corpus" if complete_ingestion and not errors else "partial-corpus"
     output = args.output_root / f"{profile}-{dataset_fingerprint}"
     checkpoint = args.checkpoint_root / f"{dataset_fingerprint}.sqlite"
@@ -267,6 +279,7 @@ def main() -> int:
         "metadata_sha256": metadata_sha256, "pipeline": PIPELINE_VERSION,
         "generated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "configuration": {"tokenizer": TOKEN_COUNT_PIPELINE, "sqlite_cache_mb": args.sqlite_cache_mb,
+                          "duplicate_report_sha256": report_hash,
                           "exclude_exact_duplicates": args.exclude_exact_duplicates},
         "summary": {"metadata_identifier_count": summary.get("listed_identifier_count"),
                     "eligible_book_count": totals[0], "passage_count": totals[2],
