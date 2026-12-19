@@ -37,10 +37,11 @@ function layout(nodes: string[]) {
 }
 
 export default function SemanticChord({
-  word, periods, selectedPeriod, onSelectPeriod, onSelectWord,
+  word, periods, selectedPeriod, onSelectPeriod, onSelectWord, onInspectWord,
 }: {
   word: string; periods: string[]; selectedPeriod: string;
   onSelectPeriod: (period: string) => void; onSelectWord: (word: string) => void;
+  onInspectWord?: (word: string) => void;
 }) {
   const [topK, setTopK] = useState(10);
   const [degree, setDegree] = useState(5);
@@ -51,6 +52,12 @@ export default function SemanticChord({
   const [error, setError] = useState("");
   const [selection, setSelection] = useState<Selection>(null);
   const [hover, setHover] = useState("");
+  const chooseSelection = (next: Exclude<Selection, null>) => {
+    setSelection(next);
+    if (next.kind === "node") onInspectWord?.(next.name);
+    if (next.kind === "edge") onInspectWord?.(next.edge.target === word ? next.edge.source : next.edge.target);
+    if (next.kind === "group" && next.nodes.length) onInspectWord?.(next.nodes[0]);
+  };
   const current = data?.word === word && data.period === selectedPeriod && data.top_k === topK ? data : null;
   useEffect(() => {
     const controller = new AbortController();
@@ -150,7 +157,7 @@ export default function SemanticChord({
           <svg className="semantic-chord-svg" viewBox="0 0 780 480" role="group" aria-label={`Historical relationships for ${word} in ${selectedPeriod}`}>
             {visible.map((edge) => {
               const a = coords.get(edge.source)!, b = coords.get(edge.target)!;
-              const choose = () => setSelection({ kind: "edge", edge });
+              const choose = () => chooseSelection({ kind: "edge", edge });
               return <g key={edgeKey(edge)} className={`chord-edge ${edge.kind}`} opacity={focused(edge) ? 0.25 + edge.weight * 0.7 : 0.07}
                 role="button" tabIndex={0} aria-label={`${edge.source} and ${edge.target}, ${edge.kind}, score ${edge.weight.toFixed(3)}`}
                 onClick={choose} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); choose(); } }}>
@@ -160,7 +167,7 @@ export default function SemanticChord({
             })}
             {nodes.map((node) => {
               const right = node.x >= 390;
-              const choose = () => setSelection({ kind: "node", name: node.name });
+              const choose = () => chooseSelection({ kind: "node", name: node.name });
               return <g key={node.name} className={`chord-node ${node.name === word ? "is-target" : ""} ${focusedNode === node.name || group?.has(node.name) ? "is-selected" : ""}`}
                 role="button" tabIndex={0} onMouseEnter={() => setHover(node.name)}
                 onMouseLeave={() => setHover("")} onFocus={() => setHover(node.name)} onBlur={() => setHover("")}
@@ -181,7 +188,7 @@ export default function SemanticChord({
               <h5>{selection.name}</h5>
               {current.explorable_nodes.includes(selection.name) && <button type="button" onClick={() => onSelectWord(selection.name)}>Explore word trajectory</button>}
               <ul>{visible.filter((edge) => edge.source === selection.name || edge.target === selection.name).map((edge) =>
-                <li key={edgeKey(edge)}><button type="button" onClick={() => setSelection({ kind: "edge", edge })}>
+                <li key={edgeKey(edge)}><button type="button" onClick={() => chooseSelection({ kind: "edge", edge })}>
                   {edge.source === selection.name ? edge.target : edge.source} · {edge.kind}
                 </button></li>)}</ul>
             </>}
@@ -208,7 +215,7 @@ export default function SemanticChord({
               {item.period} · {item.groups.length} groups
             </button>)}</div>
           {history?.groups.length ? <div className="period-pills">{history.groups.map((group) =>
-            <button key={group.join(",")} type="button" onClick={() => setSelection({ kind: "group", nodes: group })}>
+            <button key={group.join(",")} type="button" onClick={() => chooseSelection({ kind: "group", nodes: group })}>
               {group.join(" · ")}
             </button>)}</div> : <p>No supported contextual groups in this period.</p>}
           <p className="chord-definition">{current.history_definition}</p>
@@ -220,7 +227,7 @@ export default function SemanticChord({
             <thead><tr><th>Words</th><th>Type</th><th>Score</th><th>History</th><th>Evidence</th></tr></thead>
             <tbody>{visible.map((edge) => <tr key={edgeKey(edge)}>
               <th scope="row">{edge.source} · {edge.target}</th><td>{edge.kind}</td><td>{edge.weight.toFixed(3)}</td>
-              <td>{edge.status ?? "—"}</td><td><button type="button" onClick={() => setSelection({ kind: "edge", edge })}>Inspect</button></td>
+              <td>{edge.status ?? "—"}</td><td><button type="button" onClick={() => chooseSelection({ kind: "edge", edge })}>Inspect</button></td>
             </tr>)}</tbody>
           </table></div>
         </details>

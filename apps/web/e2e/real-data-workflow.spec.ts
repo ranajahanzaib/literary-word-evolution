@@ -406,10 +406,9 @@ test("search, inspect source evidence and a semantic neighbor, compare periods, 
     await expect(page.locator(".semantic-word-head h2")).toContainText(
       semantic.word,
     );
+    await page.getByText("Displacement and alignment details").click();
     await expect(
-      page.getByRole("heading", {
-        name: "Estimated displacement across periods",
-      }),
+      page.getByRole("heading", { name: "Estimated displacement across periods" }),
     ).toBeVisible();
     await page.locator(".drift-transition-button").first().click();
     await expect(page.locator(".drift-detail-grid")).toContainText("Gained in");
@@ -420,14 +419,9 @@ test("search, inspect source evidence and a semantic neighbor, compare periods, 
     await page
       .getByRole("button", { name: "1500-1599", exact: true })
       .click();
-    const trajectoryPoint = page.getByRole("button", {
-      name: "Select 1400-1499 neighborhood",
-    });
-    await trajectoryPoint.focus();
-    await trajectoryPoint.press("Enter");
-    await expect(
-      page.getByRole("button", { name: "1400-1499", exact: true }),
-    ).toHaveClass(/active/);
+    const trajectory = page.getByRole("group", { name: /Shared semantic trajectories|Local trajectory/ });
+    await expect(trajectory).toBeVisible();
+    await page.getByRole("button", { name: "Radial relationships", exact: true }).click();
     await page
       .getByRole("button", { name: "1500-1599", exact: true })
       .click();
@@ -462,18 +456,12 @@ test("search, inspect source evidence and a semantic neighbor, compare periods, 
     await page
       .getByRole("button", { name: "1500-1599", exact: true })
       .click();
-    await page
-      .locator(".neighbor-row")
-      .filter({ has: page.getByText(supportedNeighbor, { exact: true }) })
-      .click();
-    await expect(page.locator(".semantic-word-head h2")).toContainText(
-      supportedNeighbor,
-    );
-    await expect(
-      page.getByRole("group", {
-        name: new RegExp(`trajectory of ${supportedNeighbor}`, "i"),
-      }),
-    ).toBeVisible();
+    await page.getByRole("button", { name: "Semantic neighborhoods", exact: true }).click();
+    await page.locator(".atlas-neighbor-list button").filter({ hasText: supportedNeighbor }).first().click();
+    await page.getByRole("button", { name: `Explore ${supportedNeighbor}`, exact: true }).click();
+    await expect(page.locator(".semantic-word-head h2")).toContainText(supportedNeighbor);
+    await page.getByRole("button", { name: "Semantic trajectories", exact: true }).click();
+    await expect(page.getByRole("group", { name: /Shared semantic trajectories|Local trajectory/ })).toBeVisible();
 
     const vocabularyResponse = await request.get(
       "/api/vocabulary?view=newly-observed&from=1500s&to=1900s&min_frequency=1&min_prevalence=1",

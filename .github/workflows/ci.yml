@@ -75,6 +75,7 @@ jobs:
       - run: make data-sample
       - run: make train-sample
       - run: make semantic-sample
+      - run: make projections-sample
       - run: make distributional-sample
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm build

@@ -10,12 +10,16 @@ type Response = { word: string; metric: string; minimum_cooccurrence_sentences: 
 
 const colors = ["#d3785c", "#9db5c2", "#b7c38e", "#c0a0cf", "#d0b274", "#78a99c"];
 
-export default function ContextualTimeline({ word }: { word: string }) {
+export default function ContextualTimeline({ word, period, onPeriod }: {
+  word: string; period: string; onPeriod: (period: string) => void;
+}) {
   const [result, setResult] = useState<Response | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [selectedContext, setSelectedContext] = useState("");
-  const [selectedPeriod, setSelectedPeriod] = useState("");
+  const selectedPeriod = period.slice(0, 4) + "s";
+  const setSelectedPeriod = (next: string) => onPeriod(period.includes("-")
+    ? `${next.slice(0, 4)}-${Number(next.slice(0, 4)) + 99}` : next);
   const controller = useRef<AbortController | null>(null);
   const current = result?.word === word ? result : null;
 
@@ -29,7 +33,7 @@ export default function ContextualTimeline({ word }: { word: string }) {
     setError("");
     setResult(null);
     setSelectedContext("");
-    setSelectedPeriod("");
+
     try {
       const params = new URLSearchParams({ word, window: "4", limit: "30" });
       const response = await fetch(`/api/collocations?${params}`, { signal: nextController.signal });
@@ -37,7 +41,7 @@ export default function ContextualTimeline({ word }: { word: string }) {
       if (!response.ok) throw new Error(body.error ?? "The contextual timeline could not be calculated.");
       if (!nextController.signal.aborted) {
         setResult(body);
-        setSelectedPeriod(body.periods.at(-1)?.period ?? "");
+
       }
     } catch (reason) {
       if (!nextController.signal.aborted) setError(reason instanceof Error ? reason.message : "The contextual timeline could not be calculated.");
