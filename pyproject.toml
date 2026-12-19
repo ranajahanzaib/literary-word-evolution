@@ -12,5 +12,11 @@ dependencies = [
     "umap-learn>=0.5.11",
 ]
 
+[project.optional-dependencies]
+contextual = [
+    "torch>=2.6,<2.10",
+    "transformers>=4.50,<5",
+]
+
 [tool.uv.sources]
 gensim = { git = "https://github.com/ska2704/gensim.git", rev = "ecf22c266f3b8930610114c149d8991ed14e2a16" }

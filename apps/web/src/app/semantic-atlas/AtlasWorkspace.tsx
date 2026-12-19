@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { exportAtlasSvg } from "./atlas-export";
 import { modes, readAtlasUrl, updateAtlasUrl, type AtlasMode } from "./atlas-url";
-import ContextualTimeline from "./ContextualTimeline";
+import ContextualUsage from "./ContextualUsage";
 import SemanticChord from "./SemanticChord";
 import SemanticConstellation from "./SemanticConstellation";
 import SemanticDriftTimeline from "./SemanticDriftTimeline";
@@ -233,7 +233,7 @@ export default function AtlasWorkspace({ word, analysis, period, onWord, onPerio
           selectedPeriod={activePeriod} onSelectPeriod={onPeriod} onSelectWord={onWord} onInspectWord={inspectTerm}/>}
         {mode === "chord" && <SemanticChord word={word} periods={visiblePeriods} selectedPeriod={activePeriod}
           onSelectPeriod={onPeriod} onSelectWord={onWord} onInspectWord={inspectTerm}/>}
-        {mode === "contexts" && <ContextualTimeline key={word} word={word} period={activePeriod} onPeriod={onPeriod}/>}
+        {mode === "contexts" && <ContextualUsage key={word} word={word} period={activePeriod} onPeriod={onPeriod}/>}
       </div>
       {mode === "trajectories" && <details className="atlas-research-details">
         <summary>Displacement and alignment details</summary>

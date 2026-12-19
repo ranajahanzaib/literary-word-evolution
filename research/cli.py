@@ -14,7 +14,7 @@ COMMANDS = {
     ("semantic-change", "compute"): ("script", "research/semantic_change/compute.py"),
     ("semantic-change", "validate"): ("script", "research/evaluation/calibrated_drift.py"),
     ("projections", "build"): ("script", "research/projections/build.py"),
-    **{("contexts", action): ("module", "research.contexts.usage") for action in ("encode", "cluster", "evaluate")},
+    **{("contexts", action): ("module", "research.contextual_analysis.pipeline") for action in ("encode", "cluster", "evaluate")},
 }
 
 
