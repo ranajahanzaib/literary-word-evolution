@@ -1,6 +1,42 @@
 use std::io::{self, Read};
 use std::path::Path;
 
+fn option<'a>(args: &'a [String], flag: &str) -> Result<Option<&'a str>, String> {
+    let positions: Vec<_> = args
+        .iter()
+        .enumerate()
+        .filter(|(_, value)| *value == flag)
+        .collect();
+    if positions.len() > 1 {
+        return Err(format!("duplicate option {flag}"));
+    }
+    match positions.first() {
+        Some((index, _)) => args
+            .get(index + 1)
+            .filter(|s| !s.starts_with("--"))
+            .map(|s| Some(s.as_str()))
+            .ok_or_else(|| format!("{flag} requires a value")),
+        None => Ok(None),
+    }
+}
+
+fn check_options(args: &[String], values: &[&str], switches: &[&str]) -> Result<(), String> {
+    let mut i = 0;
+    while i < args.len() {
+        if switches.contains(&args[i].as_str()) {
+            i += 1;
+        } else if values.contains(&args[i].as_str())
+            && i + 1 < args.len()
+            && !args[i + 1].starts_with("--")
+        {
+            i += 2;
+        } else {
+            return Err(format!("unknown or incomplete option {}", args[i]));
+        }
+    }
+    Ok(())
+}
+
 fn main() {
     if let Err(error) = run() {
         eprintln!("lexicon: {error}");
@@ -11,6 +47,60 @@ fn main() {
 fn run() -> Result<(), Box<dyn std::error::Error>> {
     let arguments: Vec<String> = std::env::args().skip(1).collect();
     match arguments.as_slice() {
+        [group, command, rest @ ..] if group == "text" && command == "segment" => {
+            check_options(
+                rest,
+                &["--path", "--book-id", "--variants", "--lemmas"],
+                &["--case-sensitive"],
+            )?;
+            let path = option(rest, "--path")?.ok_or("text segment requires --path FILE")?;
+            let id = option(rest, "--book-id")?.ok_or("text segment requires --book-id ID")?;
+            let variants = option(rest, "--variants")?
+                .map(|p| lexicon_atlas_tokenizer::segmentation::read_lexicon(Path::new(p)))
+                .transpose()?
+                .unwrap_or_default();
+            let lemmas = option(rest, "--lemmas")?
+                .map(|p| lexicon_atlas_tokenizer::segmentation::read_lexicon(Path::new(p)))
+                .transpose()?
+                .unwrap_or_default();
+            let source = std::fs::read_to_string(path)?;
+            let report = lexicon_atlas_tokenizer::segmentation::segment(
+                &source,
+                id,
+                rest.iter().any(|s| s == "--case-sensitive"),
+                &variants,
+                &lemmas,
+            );
+            println!("{}", serde_json::to_string_pretty(&report)?);
+        }
+        [group, command, rest @ ..]
+            if group == "corpus" && command == "deduplicate" && rest.len() > 2 =>
+        {
+            check_options(
+                rest,
+                &[
+                    "--root",
+                    "--near-threshold",
+                    "--shingle-size",
+                    "--passage-min",
+                ],
+                &[],
+            )?;
+            let root = option(rest, "--root")?.ok_or("corpus deduplicate requires --root DIR")?;
+            let threshold: f64 = option(rest, "--near-threshold")?
+                .unwrap_or("0.85")
+                .parse()?;
+            let size: usize = option(rest, "--shingle-size")?.unwrap_or("5").parse()?;
+            let passage_min: Option<usize> =
+                option(rest, "--passage-min")?.map(str::parse).transpose()?;
+            let report = lexicon_atlas_tokenizer::duplicates::report(
+                Path::new(root),
+                threshold,
+                size,
+                passage_min,
+            )?;
+            println!("{}", serde_json::to_string_pretty(&report)?);
+        }
         [group, command] if group == "text" && command == "normalize" => {
             let mut input = String::new();
             io::stdin().read_to_string(&mut input)?;
@@ -179,7 +269,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         }
         _ => {
             return Err(
-                "supported commands: corpus download --url URL --output FILE --retries N; corpus inspect --root DIR; corpus validate --root DIR [--manifest FILE]; corpus deduplicate --root DIR; text normalize | text tokenize | text count --batch; periods inspect --artifact FILE; artifacts validate --path FILE; artifacts publish --path FILE --output FILE"
+                "supported commands: corpus download --url URL --output FILE --retries N; corpus inspect --root DIR; corpus validate --root DIR [--manifest FILE]; corpus deduplicate --root DIR [--near-threshold N --shingle-size N --passage-min N]; text normalize | text tokenize | text count --batch | text segment --path FILE --book-id ID [--case-sensitive --variants TSV --lemmas TSV]; periods inspect --artifact FILE; artifacts validate --path FILE; artifacts publish --path FILE --output FILE"
                     .into(),
             );
         }

@@ -21,6 +21,7 @@ import polars as pl
 
 from build_starter import TOKEN_COUNT_PIPELINE, clean_source_text, rust_count_documents
 from temporal_periods import SUPPORTED_PERIOD_WIDTHS, period_label
+from duplicate_exclusions import apply_report
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_RAW = ROOT / "data/raw/pg19"
@@ -163,6 +164,8 @@ def main() -> int:
                         help="process available books and label the output partial")
     parser.add_argument("--exclude-exact-duplicates", action="store_true",
                         help="keep one deterministic representative per exact byte-identical source group")
+    parser.add_argument("--duplicate-report", type=Path,
+                        help="exclude reviewed suggestions from a Rust duplicate report")
     parser.add_argument("--period-width-years", type=int, choices=SUPPORTED_PERIOD_WIDTHS, default=100,
                         help="calendar-aligned frequency periods: 1, 10, 25, 50, or 100 years (default: 100)")
     parser.add_argument("--year-from", type=int, default=1400,
@@ -244,6 +247,13 @@ def main() -> int:
     if args.exclude_exact_duplicates and exact_duplicate_groups:
         excluded_ids = {item["id"] for item in excluded}
         eligible = [item for item in eligible if item["id"] not in excluded_ids]
+    report_hash = None
+    if args.duplicate_report:
+        try:
+            eligible, reviewed, report_hash = apply_report(eligible, args.duplicate_report, metadata_sha256)
+            excluded.extend(reviewed)
+        except (OSError, ValueError, KeyError, TypeError) as error:
+            parser.error(str(error))
 
     if errors and not args.allow_incomplete:
         print(json.dumps({"source_errors": errors[:25], "error_count": len(errors)}, indent=2), file=sys.stderr)
@@ -254,6 +264,8 @@ def main() -> int:
 
     fingerprint = canonical_fingerprint(metadata_sha256, eligible, args.exclude_exact_duplicates,
                                         args.period_width_years, args.year_from, args.year_to)
+    if report_hash:
+        fingerprint = hashlib.sha256(f"{fingerprint}:{report_hash}".encode()).hexdigest()
     profile = "full-corpus" if ingestion_complete and not errors else "partial-corpus"
     checkpoint = args.checkpoint_root / f"{fingerprint}.sqlite"
     connection = initialize_database(checkpoint, fingerprint, args.sqlite_cache_mb)
@@ -375,6 +387,7 @@ def main() -> int:
         "generated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "configuration": {"token_count_pipeline": TOKEN_COUNT_PIPELINE,
                           "statistics_pipeline": STATISTICS_PIPELINE,
+                          "duplicate_report_sha256": report_hash,
                           "exclude_exact_duplicates": args.exclude_exact_duplicates,
                           "period_width_years": args.period_width_years,
                           "analysis_year_range": {"from": args.year_from, "to": args.year_to},

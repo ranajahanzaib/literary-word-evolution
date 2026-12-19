@@ -24,7 +24,7 @@ fn frequency_period_label(year: u64, width: u64) -> Result<String, String> {
     })
 }
 
-fn metadata(root: &Path) -> Result<(BTreeMap<String, String>, String), String> {
+pub(crate) fn metadata(root: &Path) -> Result<(BTreeMap<String, String>, String), String> {
     let path = root.join("metadata.csv");
     let bytes = fs::read(&path).map_err(|error| format!("read {}: {error}", path.display()))?;
     let mut reader = ReaderBuilder::new()
