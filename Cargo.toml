@@ -1,3 +1,10 @@
 [workspace]
-members = ["crates/tokenizer"]
+members = [
+    "crates/tokenizer",
+    "crates/text-normalization",
+    "crates/corpus-ingestion",
+    "crates/lexical-statistics",
+    "crates/concordance-index",
+    "crates/atlas-cli",
+]
 resolver = "2"

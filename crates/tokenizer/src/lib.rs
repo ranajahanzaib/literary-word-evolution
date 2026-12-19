@@ -5,11 +5,6 @@ use std::sync::LazyLock;
 use unicode_casefold::UnicodeCaseFold;
 use unicode_normalization::UnicodeNormalization;
 
-pub mod corpus;
-pub mod download;
-pub mod duplicates;
-pub mod segmentation;
-
 /// Full Unicode case folding after canonical normalization.
 pub fn fold(text: &str) -> String {
     text.nfc().collect::<String>().case_fold().collect()

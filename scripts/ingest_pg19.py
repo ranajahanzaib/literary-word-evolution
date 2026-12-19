@@ -172,7 +172,7 @@ def main() -> int:
 
     executable = ROOT / "target/release/lexicon"
     cargo_home = ROOT / ".cache/cargo"
-    subprocess.run(["cargo", "build", "--locked", "--release", "-p", "lexicon-atlas-tokenizer"],
+    subprocess.run(["cargo", "build", "--locked", "--release", "-p", "lexicon-atlas-cli"],
                    cwd=ROOT, env={**os.environ, "CARGO_HOME": str(cargo_home)}, check=True)
     official_metadata_path = ROOT / "data/raw/pg19/metadata.csv"
     metadata_source = {"status": "local_file"}

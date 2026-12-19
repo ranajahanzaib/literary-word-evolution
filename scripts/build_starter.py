@@ -376,7 +376,7 @@ def main(sample_per_century: int = SAMPLE_PER_CENTURY, frequency_period_width_ye
         raise ValueError("year-from must not exceed year-to")
     cargo_home = ROOT / ".cache/cargo"
     cargo_env = {**os.environ, "CARGO_HOME": str(cargo_home)}
-    subprocess.run(["cargo", "build", "--locked", "--release", "-p", "lexicon-atlas-tokenizer"],
+    subprocess.run(["cargo", "build", "--locked", "--release", "-p", "lexicon-atlas-cli"],
                    cwd=ROOT, env=cargo_env, check=True)
     rust_lexer = ROOT / "target/release/lexicon"
     metadata_path = RAW / "metadata.csv"
