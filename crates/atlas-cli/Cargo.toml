@@ -1,0 +1,20 @@
+[package]
+name = "lexicon-atlas-cli"
+version = "0.1.0"
+edition = "2024"
+
+[[bin]]
+name = "lexicon"
+path = "src/main.rs"
+
+[dependencies]
+lexicon-atlas-tokenizer = { path = "../tokenizer" }
+lexicon-atlas-text-normalization = { path = "../text-normalization" }
+lexicon-atlas-corpus-ingestion = { path = "../corpus-ingestion" }
+lexicon-atlas-lexical-statistics = { path = "../lexical-statistics" }
+lexicon-atlas-concordance-index = { path = "../concordance-index" }
+serde_json = "1.0.145"
+
+[dev-dependencies]
+rusqlite = { version = "0.38", features = ["bundled"] }
+parquet = { version = "57", default-features = false, features = ["zstd"] }

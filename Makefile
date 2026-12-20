@@ -14,20 +14,20 @@ data-sample:
 bibliographic-metadata:
 	python3 scripts/enrich_pg19_metadata.py $(BIBLIOGRAPHIC_ARGS)
 
-data-ingest-full:
-	python3 scripts/ingest_pg19.py $(INGEST_ARGS)
+data-ingest-full: rust-build
+	target/release/lexicon corpus import $(INGEST_ARGS)
 
-statistics-full:
-	UV_CACHE_DIR=$(UV_CACHE_DIR) uv run --locked python scripts/build_full_statistics.py $(STATISTICS_ARGS)
+statistics-full: rust-build
+	target/release/lexicon statistics build $(STATISTICS_ARGS)
 
 collocations-full:
 	UV_CACHE_DIR=$(UV_CACHE_DIR) uv run --locked python research/collocations/build.py --target "$(COLLOCATION_TARGET)"
 
-collocations-index:
-	UV_CACHE_DIR=$(UV_CACHE_DIR) uv run --locked python research/collocations/build_index.py $(COLLOCATION_INDEX_ARGS)
+collocations-index: rust-build
+	target/release/lexicon collocations build $(COLLOCATION_INDEX_ARGS)
 
-concordance-full:
-	UV_CACHE_DIR=$(UV_CACHE_DIR) uv run --locked python research/concordance/build.py $(CONCORDANCE_ARGS)
+concordance-full: rust-build
+	target/release/lexicon index build $(CONCORDANCE_ARGS)
 
 # Builds the full-corpus raw inventory, unigram statistics, sentence index, and
 # checksum-bound embedding profile. Each stage checkpoints and refuses partial
@@ -42,22 +42,22 @@ data-full:
 preprocess: data-sample
 
 corpus-inspect:
-	CARGO_HOME=$(CARGO_HOME) cargo run --locked --release -p lexicon-atlas-tokenizer -- corpus inspect --root data/raw/pg19
+	CARGO_HOME=$(CARGO_HOME) cargo run --locked --release -p lexicon-atlas-cli -- corpus inspect --root data/raw/pg19
 
 corpus-validate:
-	CARGO_HOME=$(CARGO_HOME) cargo run --locked --release -p lexicon-atlas-tokenizer -- corpus validate --root data/raw/pg19 --manifest data/manifests/pg19-ingestion.json
+	CARGO_HOME=$(CARGO_HOME) cargo run --locked --release -p lexicon-atlas-cli -- corpus validate --root data/raw/pg19 --manifest data/manifests/pg19-ingestion.json
 
 artifact-validate:
-	CARGO_HOME=$(CARGO_HOME) cargo run --locked --release -p lexicon-atlas-tokenizer -- artifacts validate --path data/processed/starter.json
+	CARGO_HOME=$(CARGO_HOME) cargo run --locked --release -p lexicon-atlas-cli -- artifacts validate --path data/processed/starter.json
 
 export-parquet:
 	UV_CACHE_DIR=$(UV_CACHE_DIR) uv run --locked python scripts/export_parquet.py
 
 rust-build:
-	CARGO_HOME=$(CARGO_HOME) cargo build --locked --release -p lexicon-atlas-tokenizer
+	CARGO_HOME=$(CARGO_HOME) cargo build --locked --release -p lexicon-atlas-cli
 
 rust-test:
-	CARGO_HOME=$(CARGO_HOME) RUSTDOC=$(RUSTDOC) cargo test --locked -p lexicon-atlas-tokenizer
+	CARGO_HOME=$(CARGO_HOME) RUSTDOC=$(RUSTDOC) cargo test --locked --workspace
 
 test-data:
 	UV_CACHE_DIR=$(UV_CACHE_DIR) uv run python -m unittest discover -s tests

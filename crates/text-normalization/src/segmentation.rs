@@ -128,7 +128,7 @@ pub fn read_lexicon(path: &Path) -> Result<BTreeMap<String, String>, String> {
                 index + 1
             ));
         }
-        let key = crate::fold(fields[0]);
+        let key = lexicon_atlas_tokenizer::fold(fields[0]);
         if result.insert(key, fields[1].to_owned()).is_some() {
             return Err(format!("{}:{}: duplicate form", path.display(), index + 1));
         }
@@ -212,7 +212,7 @@ pub fn segment(
                     continue;
                 };
                 let original = &normalized[wn..wm];
-                let folded = crate::fold(original);
+                let folded = lexicon_atlas_tokenizer::fold(original);
                 let analysis = if case_sensitive {
                     original.to_owned()
                 } else {
@@ -220,7 +220,9 @@ pub fn segment(
                 };
                 let variant = variants.get(&folded).cloned();
                 let lemma = lemmas
-                    .get(&crate::fold(variant.as_deref().unwrap_or(&folded)))
+                    .get(&lexicon_atlas_tokenizer::fold(
+                        variant.as_deref().unwrap_or(&folded),
+                    ))
                     .cloned();
                 tokens.push(json!({"id": format!("{book_id}:token:{wa}-{wb}"), "sentence_id": sentence_id,
                     "source_start": wa, "source_end": wb, "normalized_start": wn, "normalized_end": wm,

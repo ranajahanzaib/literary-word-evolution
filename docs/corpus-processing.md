@@ -1,5 +1,36 @@
 # Corpus processing
 
+## Native processing commands
+
+Build the CLI with `make rust-build`. The following commands use the same
+local paths and flags as the corresponding Make targets.
+
+```sh
+target/release/lexicon corpus import --workers 4
+target/release/lexicon corpus import --ids 41859
+target/release/lexicon statistics build --allow-incomplete --period-width-years 10
+target/release/lexicon index build --allow-incomplete
+target/release/lexicon collocations build --allow-incomplete --window 4
+```
+
+Import resumes checksum-verified local objects. Use `--refresh` to fetch a
+fresh copy for comparison while preserving existing raw objects if the
+upstream content differs. Use `--metadata`, `--raw-dir`, and `--manifest`
+to select local paths. Analysis commands accept `--ingestion-manifest` and
+`--raw-dir`. Statistics and concordance accept `--output-root`,
+`--checkpoint-root`, `--sqlite-cache-mb`, `--exclude-exact-duplicates`, and
+`--duplicate-report`. Statistics also accepts `--year-from`, `--year-to`,
+and `--batch-books`. Collocations writes an all-target SQLite index to
+`--output` and accepts `--include-stopwords`.
+
+The `corpus-ingestion` crate owns acquisition and source validation,
+`text-normalization` handles source segmentation and offsets, and
+`tokenizer` provides Unicode tokenization. The `lexical-statistics` and
+`concordance-index` crates build the analytical artifacts. The `atlas-cli`
+crate exposes these operations as `lexicon`. Selected-target collocation
+reports remain available through `make collocations-full`.
+
+
 `scripts/build_starter.py` obtains the official PG-19 metadata CSV and the raw source objects for a deterministic starter sample. The sample selects up to five available books per publication century by sorting a stable SHA-256 digest of each identifier; it probes the official train, validation, and test prefixes and retains the split that contains each selected text. Pass `--period-width-years 1|10|25|50|100` to choose annual, decade, 25-year, 50-year, or century frequency bins, and `--year-from`/`--year-to` to bound publication years. `make data-sample STARTER_ARGS="--period-width-years 10 --year-from 1450 --year-to 1919"` exposes these options; the artifact records the configured frequency width and requested and observed date ranges. These settings do not change the century-stratified sample rule or embedding training periods. Raw source bytes stay unchanged under `data/raw/pg19/` and the selected artifact records their SHA-256, source identifier, title, reported year, split, source link, and token count. The starter builder also joins the Project Gutenberg machine-readable catalog by exact ebook ID. Run `make bibliographic-metadata` to refresh that join explicitly; the builder runs it automatically when creating a starter profile. The catalog adds author-role entries, language codes, subjects, LoCC classes, bookshelves, and ebook issue dates without overwriting PG-19 publication years. The catalog source checksum is stored alongside the dataset fingerprint, which remains tied to PG-19 source metadata, selected text checksums, and the sampling rule. Catalog authors marked as editors or translators remain contributors and are not included in author-level lexical profiles; entries marked as dubious authors are not treated as verified authors. Six current PG-19 IDs have no catalog match and remain without those fields.
 
 `make data-ingest-full` runs `scripts/ingest_pg19.py` against every numeric identifier in the official metadata CSV. It validates the CSV schema, checks train, validation, and test object paths with bounded parallel workers, reuses the Rust downloader's GCS revision checks and resumable transfers, and atomically checkpoints per-book results to `data/manifests/pg19-full-ingestion.json`. Each retrieved object is streamed through UTF-8, nonempty, and NUL-byte validation; the manifest preserves the original split and source metadata and records missing objects, checksums, revisions, exact byte-identical groups, and failures. Duplicate books remain present in the raw corpus. Use `python3 scripts/ingest_pg19.py --limit 10` for a bounded acquisition run; pass `--workers` to set concurrency from 1 to 8. Raw ingestion does not produce analytical artifacts. Its manifest reports completion only after every metadata ID resolves to a validated object without failures.

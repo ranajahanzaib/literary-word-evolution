@@ -1,5 +1,5 @@
 //! Reviewable exact, near and passage duplicate detection for local PG-19 objects.
-use crate::{normalize, tokenize};
+use lexicon_atlas_tokenizer::{normalize, tokenize};
 use regex::Regex;
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};

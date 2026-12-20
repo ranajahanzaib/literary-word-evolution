@@ -45,8 +45,164 @@ fn main() {
 }
 
 fn run() -> Result<(), Box<dyn std::error::Error>> {
-    let arguments: Vec<String> = std::env::args().skip(1).collect();
+    let mut arguments: Vec<String> = std::env::args().skip(1).collect();
+    if let Some(i) = arguments.iter().position(|v| v == "--ids") {
+        let end = (i + 1..arguments.len())
+            .find(|&j| arguments[j].starts_with("--"))
+            .unwrap_or(arguments.len());
+        if end > i + 2 {
+            let joined = arguments[i + 1..end].join(",");
+            arguments.splice(i + 1..end, [joined]);
+        }
+    }
     match arguments.as_slice() {
+        [group, command, rest @ ..] if group == "corpus" && command == "import" => {
+            check_options(
+                rest,
+                &[
+                    "--metadata",
+                    "--raw-dir",
+                    "--manifest",
+                    "--workers",
+                    "--retries",
+                    "--ids",
+                    "--limit",
+                ],
+                &["--refresh"],
+            )?;
+            let metadata = option(rest, "--metadata")?.unwrap_or("data/raw/pg19/metadata.csv");
+            let raw = option(rest, "--raw-dir")?.unwrap_or("data/raw/pg19");
+            let manifest =
+                option(rest, "--manifest")?.unwrap_or("data/manifests/pg19-full-ingestion.json");
+            let workers = option(rest, "--workers")?.unwrap_or("4").parse()?;
+            let retries = option(rest, "--retries")?.unwrap_or("3").parse()?;
+            let ids: Vec<String> = option(rest, "--ids")?
+                .unwrap_or("")
+                .split(',')
+                .filter(|s| !s.is_empty())
+                .map(str::to_owned)
+                .collect();
+            let limit = option(rest, "--limit")?.map(str::parse).transpose()?;
+            let result = lexicon_atlas_corpus_ingestion::import::import(
+                Path::new(metadata),
+                Path::new(raw),
+                Path::new(manifest),
+                workers,
+                retries,
+                &ids,
+                limit,
+                rest.iter().any(|v| v == "--refresh"),
+            )?;
+            println!("{}", serde_json::to_string_pretty(&result["summary"])?);
+            if result["summary"]["failed_count"].as_u64().unwrap_or(0) > 0 {
+                return Err("one or more downloads failed; rerun to resume".into());
+            }
+        }
+        [group, command, rest @ ..]
+            if (group == "index" || group == "statistics") && command == "build" =>
+        {
+            let mut values = vec![
+                "--ingestion-manifest",
+                "--raw-dir",
+                "--output-root",
+                "--checkpoint-root",
+                "--duplicate-report",
+                "--sqlite-cache-mb",
+            ];
+            if group == "statistics" {
+                values.extend([
+                    "--period-width-years",
+                    "--year-from",
+                    "--year-to",
+                    "--batch-books",
+                ]);
+            }
+            check_options(
+                rest,
+                &values,
+                &["--allow-incomplete", "--exclude-exact-duplicates"],
+            )?;
+            let manifest = Path::new(
+                option(rest, "--ingestion-manifest")?
+                    .unwrap_or("data/manifests/pg19-full-ingestion.json"),
+            )
+            .to_owned();
+            let raw = Path::new(option(rest, "--raw-dir")?.unwrap_or("data/raw/pg19")).to_owned();
+            let output = option(rest, "--output-root")?
+                .map(Path::new)
+                .map(Path::to_owned);
+            let checkpoint = option(rest, "--checkpoint-root")?
+                .map(Path::new)
+                .map(Path::to_owned);
+            let report = option(rest, "--duplicate-report")?
+                .map(Path::new)
+                .map(Path::to_owned);
+            let cache_mb = option(rest, "--sqlite-cache-mb")?
+                .unwrap_or("256")
+                .parse()?;
+            let allow_partial = rest.iter().any(|v| v == "--allow-incomplete");
+            let exact = rest.iter().any(|v| v == "--exclude-exact-duplicates");
+            let result = if group == "index" {
+                lexicon_atlas_concordance_index::build(lexicon_atlas_concordance_index::Options {
+                    manifest,
+                    raw,
+                    output: output.unwrap_or_else(|| "data/indexes/full-concordance".into()),
+                    checkpoint: checkpoint
+                        .unwrap_or_else(|| "data/intermediate/full-concordance".into()),
+                    allow_partial,
+                    exact,
+                    report,
+                    cache_mb,
+                })?
+            } else {
+                lexicon_atlas_lexical_statistics::statistics::build(
+                    lexicon_atlas_lexical_statistics::statistics::Options {
+                        manifest,
+                        raw,
+                        output: output.unwrap_or_else(|| "data/processed/full-statistics".into()),
+                        checkpoint: checkpoint
+                            .unwrap_or_else(|| "data/intermediate/full-statistics".into()),
+                        allow_partial,
+                        exact,
+                        report,
+                        cache_mb,
+                        width: option(rest, "--period-width-years")?
+                            .unwrap_or("100")
+                            .parse()?,
+                        from: option(rest, "--year-from")?.unwrap_or("1400").parse()?,
+                        to: option(rest, "--year-to")?.unwrap_or("1919").parse()?,
+                        batch: option(rest, "--batch-books")?.unwrap_or("4").parse()?,
+                    },
+                )?
+            };
+            println!("{}", serde_json::to_string_pretty(&result)?);
+        }
+        [group, command, rest @ ..] if group == "collocations" && command == "build" => {
+            check_options(
+                rest,
+                &["--ingestion-manifest", "--raw-dir", "--output", "--window"],
+                &["--allow-incomplete", "--include-stopwords"],
+            )?;
+            let result = lexicon_atlas_lexical_statistics::collocations::build(
+                lexicon_atlas_lexical_statistics::collocations::Options {
+                    manifest: Path::new(
+                        option(rest, "--ingestion-manifest")?
+                            .unwrap_or("data/manifests/pg19-full-ingestion.json"),
+                    )
+                    .to_owned(),
+                    raw: Path::new(option(rest, "--raw-dir")?.unwrap_or("data/raw/pg19"))
+                        .to_owned(),
+                    output: Path::new(
+                        option(rest, "--output")?.unwrap_or("data/indexes/collocations.sqlite"),
+                    )
+                    .to_owned(),
+                    window: option(rest, "--window")?.unwrap_or("4").parse()?,
+                    allow_partial: rest.iter().any(|v| v == "--allow-incomplete"),
+                    include_stopwords: rest.iter().any(|v| v == "--include-stopwords"),
+                },
+            )?;
+            println!("{}", serde_json::to_string_pretty(&result)?);
+        }
         [group, command, rest @ ..] if group == "text" && command == "segment" => {
             check_options(
                 rest,
@@ -56,15 +212,15 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             let path = option(rest, "--path")?.ok_or("text segment requires --path FILE")?;
             let id = option(rest, "--book-id")?.ok_or("text segment requires --book-id ID")?;
             let variants = option(rest, "--variants")?
-                .map(|p| lexicon_atlas_tokenizer::segmentation::read_lexicon(Path::new(p)))
+                .map(|p| lexicon_atlas_text_normalization::segmentation::read_lexicon(Path::new(p)))
                 .transpose()?
                 .unwrap_or_default();
             let lemmas = option(rest, "--lemmas")?
-                .map(|p| lexicon_atlas_tokenizer::segmentation::read_lexicon(Path::new(p)))
+                .map(|p| lexicon_atlas_text_normalization::segmentation::read_lexicon(Path::new(p)))
                 .transpose()?
                 .unwrap_or_default();
             let source = std::fs::read_to_string(path)?;
-            let report = lexicon_atlas_tokenizer::segmentation::segment(
+            let report = lexicon_atlas_text_normalization::segmentation::segment(
                 &source,
                 id,
                 rest.iter().any(|s| s == "--case-sensitive"),
@@ -93,7 +249,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             let size: usize = option(rest, "--shingle-size")?.unwrap_or("5").parse()?;
             let passage_min: Option<usize> =
                 option(rest, "--passage-min")?.map(str::parse).transpose()?;
-            let report = lexicon_atlas_tokenizer::duplicates::report(
+            let report = lexicon_atlas_corpus_ingestion::duplicates::report(
                 Path::new(root),
                 threshold,
                 size,
@@ -131,7 +287,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         [group, command, root_flag, root]
             if group == "corpus" && command == "inspect" && root_flag == "--root" =>
         {
-            let report = lexicon_atlas_tokenizer::corpus::inspect_corpus(Path::new(root))?;
+            let report = lexicon_atlas_corpus_ingestion::corpus::inspect_corpus(Path::new(root))?;
             println!(
                 "{}",
                 serde_json::to_string_pretty(
@@ -142,7 +298,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         [group, command, root_flag, root]
             if group == "corpus" && command == "deduplicate" && root_flag == "--root" =>
         {
-            let report = lexicon_atlas_tokenizer::corpus::inspect_corpus(Path::new(root))?;
+            let report = lexicon_atlas_corpus_ingestion::corpus::inspect_corpus(Path::new(root))?;
             println!(
                 "{}",
                 serde_json::to_string_pretty(&serde_json::json!({
@@ -170,7 +326,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                     );
                 }
             };
-            let report = lexicon_atlas_tokenizer::corpus::inspect_corpus(Path::new(root))?;
+            let report = lexicon_atlas_corpus_ingestion::corpus::inspect_corpus(Path::new(root))?;
             if let Some(path) = manifest_path {
                 if let Some(parent) = path
                     .parent()
@@ -197,14 +353,15 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         [group, command, path_flag, path]
             if group == "artifacts" && command == "validate" && path_flag == "--path" =>
         {
-            let report = lexicon_atlas_tokenizer::corpus::validate_artifact(Path::new(path))?;
+            let report =
+                lexicon_atlas_corpus_ingestion::corpus::validate_artifact(Path::new(path))?;
             println!("{}", serde_json::to_string_pretty(&report)?);
         }
         [group, command, artifact_flag, artifact]
             if group == "periods" && command == "inspect" && artifact_flag == "--artifact" =>
         {
             let path = Path::new(artifact);
-            lexicon_atlas_tokenizer::corpus::validate_artifact(path)?;
+            lexicon_atlas_corpus_ingestion::corpus::validate_artifact(path)?;
             let content = std::fs::read(path)?;
             let document: serde_json::Value = serde_json::from_slice(&content)?;
             let periods = document
@@ -219,7 +376,8 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 && output_flag == "--output" =>
         {
             let source_path = Path::new(source);
-            let validation = lexicon_atlas_tokenizer::corpus::validate_artifact(source_path)?;
+            let validation =
+                lexicon_atlas_corpus_ingestion::corpus::validate_artifact(source_path)?;
             let output_path = Path::new(output);
             if let Some(parent) = output_path
                 .parent()
@@ -260,7 +418,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             && retry_flag == "--retries" =>
         {
             let retries: usize = retries.parse()?;
-            let report = lexicon_atlas_tokenizer::download::download_object(
+            let report = lexicon_atlas_corpus_ingestion::download::download_object(
                 url,
                 Path::new(output),
                 retries,
@@ -269,7 +427,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         }
         _ => {
             return Err(
-                "supported commands: corpus download --url URL --output FILE --retries N; corpus inspect --root DIR; corpus validate --root DIR [--manifest FILE]; corpus deduplicate --root DIR [--near-threshold N --shingle-size N --passage-min N]; text normalize | text tokenize | text count --batch | text segment --path FILE --book-id ID [--case-sensitive --variants TSV --lemmas TSV]; periods inspect --artifact FILE; artifacts validate --path FILE; artifacts publish --path FILE --output FILE"
+                "supported commands: corpus import [--metadata FILE --raw-dir DIR --manifest FILE --workers N --retries N --ids ID,ID --limit N]; index build | statistics build [--ingestion-manifest FILE --raw-dir DIR --output-root DIR --checkpoint-root DIR --allow-incomplete --exclude-exact-duplicates --duplicate-report FILE --sqlite-cache-mb N]; collocations build [--ingestion-manifest FILE --raw-dir DIR --output FILE --window N --allow-incomplete --include-stopwords]; corpus download --url URL --output FILE --retries N; corpus inspect --root DIR; corpus validate --root DIR [--manifest FILE]; corpus deduplicate --root DIR [--near-threshold N --shingle-size N --passage-min N]; text normalize | text tokenize | text count --batch | text segment --path FILE --book-id ID [--case-sensitive --variants TSV --lemmas TSV]; periods inspect --artifact FILE; artifacts validate --path FILE; artifacts publish --path FILE --output FILE"
                     .into(),
             );
         }
